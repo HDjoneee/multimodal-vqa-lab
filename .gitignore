@@ -5,9 +5,12 @@ data/manifest.json
 data/manifest_top1000.json
 data/manifest_top1000_dev.json
 data/manifest_top1000_test.json
+data/manifest_top1000_4000.json
 results/features_*.pt
 results/top1000_features_*.pt
+results/scale4000_features_*.pt
 results/top1000_head.pt
+results/scale4000_head.pt
 results/three_way_head.pt
 results/three_way_checkpoint.pt
 results/three_way_run*.log

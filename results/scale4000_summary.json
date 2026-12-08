@@ -1,0 +1,124 @@
+{
+  "task": "VQA v2 Top-1000 answer classification, 4000 train images, development set only",
+  "seed": 42,
+  "epochs": 16,
+  "selected_model": "fusion",
+  "train_manifest_sha256": "075ec89a2b4a44972e09c39dc14a9cbc4a717db5409723bbc150eae2c3da1e38",
+  "base_manifest_sha256": "5836493a7ee85bd25b21c5c5b28dc12a9a8281f64a3b51724759e8dfd13d7842",
+  "dev_manifest_sha256": "cb7c523f9ee3843a41a503a09e1115699643f2df82fd2c3a67505d91b92f9b91",
+  "train_images": 4000,
+  "train_questions": 42065,
+  "dev_images": 800,
+  "dev_filtered_questions": 8083,
+  "dev_all_questions": 8969,
+  "dev_vocab_coverage": 0.9012152971345746,
+  "train_observed_answers": 985,
+  "dev_unseen_class_questions": 10,
+  "selection_images": 600,
+  "calibration_images": 200,
+  "best_epoch": {
+    "text": 8,
+    "fusion": 5
+  },
+  "scores": {
+    "text": {
+      "selection": {
+        "exact_match": 0.38560704960835507,
+        "vqa_style": 0.4676240208877307,
+        "questions": 6128
+      },
+      "calibration": {
+        "exact_match": 0.3544757033248082,
+        "vqa_style": 0.4403580562659834,
+        "questions": 1955
+      },
+      "filtered_dev": {
+        "exact_match": 0.37807744649263886,
+        "vqa_style": 0.4610293207967373,
+        "questions": 8083
+      },
+      "unfiltered_dev": {
+        "exact_match": 0.3407291782807448,
+        "vqa_style": 0.42091649013268273,
+        "questions": 8969
+      }
+    },
+    "fusion": {
+      "selection": {
+        "exact_match": 0.4623041775456919,
+        "vqa_style": 0.5454144908616224,
+        "questions": 6128
+      },
+      "calibration": {
+        "exact_match": 0.4404092071611253,
+        "vqa_style": 0.5304347826086943,
+        "questions": 1955
+      },
+      "filtered_dev": {
+        "exact_match": 0.45700853643449213,
+        "vqa_style": 0.5417914140789367,
+        "questions": 8083
+      },
+      "unfiltered_dev": {
+        "exact_match": 0.4118630839558479,
+        "vqa_style": 0.4947708774668358,
+        "questions": 8969
+      }
+    },
+    "majority": {
+      "unfiltered_dev": {
+        "exact_match": 0.2119522800758167,
+        "vqa_style": 0.26552569963206574,
+        "questions": 8969
+      }
+    }
+  },
+  "by_answer_type": {
+    "yes/no": {
+      "text": {
+        "exact_match": 0.5743975903614458,
+        "vqa_style": 0.7015963855421677,
+        "questions": 3320
+      },
+      "fusion": {
+        "exact_match": 0.6256024096385542,
+        "vqa_style": 0.7447590361445786,
+        "questions": 3320
+      }
+    },
+    "number": {
+      "text": {
+        "exact_match": 0.26014319809069214,
+        "vqa_style": 0.3221957040572797,
+        "questions": 1257
+      },
+      "fusion": {
+        "exact_match": 0.324582338902148,
+        "vqa_style": 0.39801113762927653,
+        "questions": 1257
+      }
+    },
+    "other": {
+      "text": {
+        "exact_match": 0.1871584699453552,
+        "vqa_style": 0.23699908925318644,
+        "questions": 4392
+      },
+      "fusion": {
+        "exact_match": 0.27527322404371585,
+        "vqa_style": 0.3334927140254986,
+        "questions": 4392
+      }
+    }
+  },
+  "temperatures": {
+    "text": 1.1840169429779053,
+    "fusion": 1.0095269680023193
+  },
+  "majority_answer": "no",
+  "head_trainable_params": 1562088,
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "python": "3.11.0rc2",
+  "torch": "2.9.0+cu128",
+  "metric_note": "VQA-style 10-annotator agreement with short-answer normalization; official Test-Dev score requires EvalAI."
+}

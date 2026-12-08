@@ -23,8 +23,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.environ.get("VQA_DATA_ROOT", ROOT / "data")).expanduser().resolve()
-RAW = DATA / "raw"
-IMAGES = DATA / "images"
+RAW = Path(os.environ.get("VQA_RAW_ROOT", DATA / "raw")).expanduser().resolve()
+IMAGES = Path(os.environ.get("VQA_IMAGE_ROOT", DATA / "images")).expanduser().resolve()
 MANIFEST = DATA / "manifest.json"
 TOP1000_MANIFEST = DATA / "manifest_top1000.json"
 TOP1000_DEV_MANIFEST = DATA / "manifest_top1000_dev.json"
@@ -281,7 +281,8 @@ def build_top1000_manifest(seed: int = DEFAULT_SEED) -> dict:
         "rows": train,
     }
     TOP1000_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    TOP1000_MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    TOP1000_MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2),
+                                encoding="utf-8", newline="\n")
     return manifest
 
 
@@ -319,7 +320,7 @@ def build_top1000_dev_manifest(seed: int = DEFAULT_SEED) -> dict:
         "rows": dev,
     }
     TOP1000_DEV_MANIFEST.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8",
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n",
     )
     return manifest
 
@@ -359,7 +360,7 @@ def build_top1000_test_manifest(seed: int = DEFAULT_SEED) -> dict:
         "rows": test,
     }
     TOP1000_TEST_MANIFEST.write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8",
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n",
     )
     return manifest
 

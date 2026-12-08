@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VQA Top-1000 · 图文问答实验</title>
+  <style>
+    :root { color-scheme: light; --ink:#162333; --muted:#56657b; --line:#dbe3eb; --blue:#164e9d; --paper:#f4f7fb; --green:#116b50; --red:#a43a3a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    a { color:var(--blue); }
+    .wrap { max-width:1180px; margin:auto; padding:24px 22px 64px; }
+    header { background:linear-gradient(115deg,#142c50,#185388); color:#fff; }
+    header .wrap { padding-top:52px; padding-bottom:48px; }
+    .eyebrow { margin:0 0 10px; color:#bcd5f4; font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    h1 { font-size:clamp(32px,5vw,52px); line-height:1.1; margin:0 0 14px; }
+    header p { max-width:760px; margin:0; color:#deebf8; }
+    h2 { margin:36px 0 14px; font-size:25px; }
+    .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:-27px; }
+    .metric,.panel,.card { background:white; border:1px solid var(--line); border-radius:15px; box-shadow:0 4px 22px rgba(31,55,84,.055); }
+    .metric { padding:18px 20px; }
+    .metric .value { font-size:27px; font-weight:750; line-height:1.15; }
+    .metric .label { color:var(--muted); font-size:13px; margin-top:5px; }
+    .note { margin:18px 0; color:var(--muted); font-size:14px; }
+    .panel { padding:20px; }
+    .comparison { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+    .comparison article { padding:16px; background:#f7f9fc; border-radius:11px; }
+    .comparison strong { display:block; font-size:23px; }
+    .comparison span { color:var(--muted); font-size:13px; }
+    .controls { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin:16px 0 18px; }
+    .controls label { display:grid; gap:4px; font-size:13px; font-weight:650; }
+    select { border:1px solid #bac8d8; border-radius:8px; background:#fff; padding:9px 30px 9px 10px; font:inherit; color:var(--ink); }
+    .count { margin-left:auto; color:var(--muted); font-size:14px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); gap:16px; }
+    .card { overflow:hidden; }
+    .card img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#e8edf3; }
+    .body { padding:16px; }
+    .tags { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .tag { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; background:#e7eef8; border-radius:99px; }
+    .good { color:var(--green); } .bad { color:var(--red); }
+    .question { font-size:17px; font-weight:680; min-height:54px; margin:12px 0; }
+    .answer { font-size:18px; font-weight:750; margin:0; }
+    .minor { color:var(--muted); font-size:13px; margin:6px 0 0; }
+    .source { display:inline-block; margin-top:10px; font-size:13px; }
+    footer { margin-top:34px; color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <p class="eyebrow">VQA v2 / Top-1000 answers</p>
+    <h1>看图，回答问题</h1>
+    <p>冻结 CLIP 特征与小型分类头的真实开发集实验。输入为图片与英文问题，输出为短答案及校准后的模型分数。以下为预计算案例。</p>
+  </div></header>
+  <main class="wrap">
+    <section class="metrics" id="metrics" aria-label="实验规模和结果"></section>
+    <p class="note">开发集来自官方 val，按图片与训练集隔离。词表内成绩仅针对经过答案过滤的高频答案题；本页数据不是官方 Test-Dev 成绩。图片从 COCO 官方服务器加载，需要网络。</p>
+    <h2>模型对照</h2>
+    <section class="panel comparison" id="comparison"></section>
+    <h2>图文问答案例</h2>
+    <section class="controls" aria-label="案例筛选">
+      <label>模型<select id="model"><option value="fusion">图文融合</option><option value="text">仅文本</option></select></label>
+      <label>答案类型<select id="type"><option value="all">全部类型</option><option value="yes/no">是非</option><option value="number">数量</option><option value="other">其他</option></select></label>
+      <label>预测结果<select id="correct"><option value="all">全部</option><option value="true">正确</option><option value="false">错误</option></select></label>
+      <span class="count" id="count"></span>
+    </section>
+    <section class="grid" id="gallery" aria-live="polite"></section>
+    <footer>来源：<a href="https://visualqa.org/">VQA v2</a> · <a href="https://cocodataset.org/">COCO 2014</a> · <a href="https://github.com/openai/CLIP">OpenAI CLIP</a>。图片版权归各原上传者。</footer>
+  </main>
+  <script>
+    const DATA = {"summary": {"task": "VQA v2 Top-1000 answer classification, 4000 train images, development set only", "seed": 42, "epochs": 16, "selected_model": "fusion", "train_manifest_sha256": "075ec89a2b4a44972e09c39dc14a9cbc4a717db5409723bbc150eae2c3da1e38", "base_manifest_sha256": "5836493a7ee85bd25b21c5c5b28dc12a9a8281f64a3b51724759e8dfd13d7842", "dev_manifest_sha256": "cb7c523f9ee3843a41a503a09e1115699643f2df82fd2c3a67505d91b92f9b91", "train_images": 4000, "train_questions": 42065, "dev_images": 800, "dev_filtered_questions": 8083, "dev_all_questions": 8969, "dev_vocab_coverage": 0.9012152971345746, "train_observed_answers": 985, "dev_unseen_class_questions": 10, "selection_images": 600, "calibration_images": 200, "best_epoch": {"text": 8, "fusion": 5}, "scores": {"text": {"selection": {"exact_match": 0.38560704960835507, "vqa_style": 0.4676240208877307, "questions": 6128}, "calibration": {"exact_match": 0.3544757033248082, "vqa_style": 0.4403580562659834, "questions": 1955}, "filtered_dev": {"exact_match": 0.37807744649263886, "vqa_style": 0.4610293207967373, "questions": 8083}, "unfiltered_dev": {"exact_match": 0.3407291782807448, "vqa_style": 0.42091649013268273, "questions": 8969}}, "fusion": {"selection": {"exact_match": 0.4623041775456919, "vqa_style": 0.5454144908616224, "questions": 6128}, "calibration": {"exact_match": 0.4404092071611253, "vqa_style": 0.5304347826086943, "questions": 1955}, "filtered_dev": {"exact_match": 0.45700853643449213, "vqa_style": 0.5417914140789367, "questions": 8083}, "unfiltered_dev": {"exact_match": 0.4118630839558479, "vqa_style": 0.4947708774668358, "questions": 8969}}, "majority": {"unfiltered_dev": {"exact_match": 0.2119522800758167, "vqa_style": 0.26552569963206574, "questions": 8969}}}, "by_answer_type": {"yes/no": {"text": {"exact_match": 0.5743975903614458, "vqa_style": 0.7015963855421677, "questions": 3320}, "fusion": {"exact_match": 0.6256024096385542, "vqa_style": 0.7447590361445786, "questions": 3320}}, "number": {"text": {"exact_match": 0.26014319809069214, "vqa_style": 0.3221957040572797, "questions": 1257}, "fusion": {"exact_match": 0.324582338902148, "vqa_style": 0.39801113762927653, "questions": 1257}}, "other": {"text": {"exact_match": 0.1871584699453552, "vqa_style": 0.23699908925318644, "questions": 4392}, "fusion": {"exact_match": 0.27527322404371585, "vqa_style": 0.3334927140254986, "questions": 4392}}}, "temperatures": {"text": 1.1840169429779053, "fusion": 1.0095269680023193}, "majority_answer": "no", "head_trainable_params": 1562088, "device": "NVIDIA GeForce RTX 4060 Laptop GPU", "python": "3.11.0rc2", "torch": "2.9.0+cu128", "metric_note": "VQA-style 10-annotator agreement with short-answer normalization; official Test-Dev score requires EvalAI."}, "samples": [{"question_id": 423358015, "image_id": 423358, "image": "val2014/COCO_val2014_000000423358.jpg", "question": "Is this a baseball event?", "answer": "no", "answer_type": "yes/no", "label_id": 1, "models": {"text": {"answer": "no", "confidence": 0.598, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "no", "confidence": 0.9818, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000423358.jpg"}, {"question_id": 565929000, "image_id": 565929, "image": "val2014/COCO_val2014_000000565929.jpg", "question": "Is he drinking soda?", "answer": "no", "answer_type": "yes/no", "label_id": 1, "models": {"text": {"answer": "no", "confidence": 0.7012, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "no", "confidence": 0.9796, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000565929.jpg"}, {"question_id": 105455001, "image_id": 105455, "image": "val2014/COCO_val2014_000000105455.jpg", "question": "Are there any trees by the pool?", "answer": "no", "answer_type": "yes/no", "label_id": 1, "models": {"text": {"answer": "no", "confidence": 0.5406, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "no", "confidence": 0.9772, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000105455.jpg"}, {"question_id": 4764005, "image_id": 4764, "image": "val2014/COCO_val2014_000000004764.jpg", "question": "Is there oil spills?", "answer": "yes", "answer_type": "yes/no", "label_id": 0, "models": {"text": {"answer": "no", "confidence": 0.7096, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "no", "confidence": 0.9402, "exact_match": false, "vqa_style": 0.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000004764.jpg"}, {"question_id": 224557017, "image_id": 224557, "image": "val2014/COCO_val2014_000000224557.jpg", "question": "Has her sandwich bread been cooked?", "answer": "yes", "answer_type": "yes/no", "label_id": 0, "models": {"text": {"answer": "no", "confidence": 0.6929, "exact_match": false, "vqa_style": 1.0}, "fusion": {"answer": "no", "confidence": 0.9262, "exact_match": false, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000224557.jpg"}, {"question_id": 219283012, "image_id": 219283, "image": "val2014/COCO_val2014_000000219283.jpg", "question": "Is it bigger than a breadbox?", "answer": "yes", "answer_type": "yes/no", "label_id": 0, "models": {"text": {"answer": "no", "confidence": 0.6038, "exact_match": false, "vqa_style": 1.0}, "fusion": {"answer": "no", "confidence": 0.9257, "exact_match": false, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000219283.jpg"}, {"question_id": 460927029, "image_id": 460927, "image": "val2014/COCO_val2014_000000460927.jpg", "question": "How many bears do you see?", "answer": "1", "answer_type": "number", "label_id": 2, "models": {"text": {"answer": "1", "confidence": 0.3015, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "1", "confidence": 0.9414, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000460927.jpg"}, {"question_id": 460927001, "image_id": 460927, "image": "val2014/COCO_val2014_000000460927.jpg", "question": "How many bears?", "answer": "1", "answer_type": "number", "label_id": 2, "models": {"text": {"answer": "1", "confidence": 0.358, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "1", "confidence": 0.9371, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000460927.jpg"}, {"question_id": 27617004, "image_id": 27617, "image": "val2014/COCO_val2014_000000027617.jpg", "question": "How many dogs on the grass?", "answer": "1", "answer_type": "number", "label_id": 2, "models": {"text": {"answer": "1", "confidence": 0.3011, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "1", "confidence": 0.9363, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000027617.jpg"}, {"question_id": 332916006, "image_id": 332916, "image": "val2014/COCO_val2014_000000332916.jpg", "question": "How many people are walking toward the camera?", "answer": "0", "answer_type": "number", "label_id": 9, "models": {"text": {"answer": "1", "confidence": 0.2156, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "1", "confidence": 0.8865, "exact_match": false, "vqa_style": 0.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000332916.jpg"}, {"question_id": 443363011, "image_id": 443363, "image": "val2014/COCO_val2014_000000443363.jpg", "question": "How many life jackets do you see?", "answer": "2", "answer_type": "number", "label_id": 3, "models": {"text": {"answer": "1", "confidence": 0.2722, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "1", "confidence": 0.8514, "exact_match": false, "vqa_style": 0.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000443363.jpg"}, {"question_id": 632004, "image_id": 632, "image": "val2014/COCO_val2014_000000000632.jpg", "question": "How many females?", "answer": "0", "answer_type": "number", "label_id": 9, "models": {"text": {"answer": "1", "confidence": 0.2944, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "1", "confidence": 0.8494, "exact_match": false, "vqa_style": 0.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000000632.jpg"}, {"question_id": 503772004, "image_id": 503772, "image": "val2014/COCO_val2014_000000503772.jpg", "question": "What room is this?", "answer": "kitchen", "answer_type": "other", "label_id": 29, "models": {"text": {"answer": "kitchen", "confidence": 0.3094, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "kitchen", "confidence": 0.9936, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000503772.jpg"}, {"question_id": 223243012, "image_id": 223243, "image": "val2014/COCO_val2014_000000223243.jpg", "question": "What sport is the man playing?", "answer": "baseball", "answer_type": "other", "label_id": 19, "models": {"text": {"answer": "tennis", "confidence": 0.3751, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "baseball", "confidence": 0.9922, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000223243.jpg"}, {"question_id": 26348008, "image_id": 26348, "image": "val2014/COCO_val2014_000000026348.jpg", "question": "What room is this?", "answer": "kitchen", "answer_type": "other", "label_id": 29, "models": {"text": {"answer": "kitchen", "confidence": 0.3094, "exact_match": true, "vqa_style": 1.0}, "fusion": {"answer": "kitchen", "confidence": 0.9908, "exact_match": true, "vqa_style": 1.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000026348.jpg"}, {"question_id": 100081006, "image_id": 100081, "image": "val2014/COCO_val2014_000000100081.jpg", "question": "What sport is being played?", "answer": "frisbee", "answer_type": "other", "label_id": 18, "models": {"text": {"answer": "tennis", "confidence": 0.2565, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "surfing", "confidence": 0.9835, "exact_match": false, "vqa_style": 0.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000100081.jpg"}, {"question_id": 100081011, "image_id": 100081, "image": "val2014/COCO_val2014_000000100081.jpg", "question": "What sport is this man participating in?", "answer": "frisbee", "answer_type": "other", "label_id": 18, "models": {"text": {"answer": "snowboarding", "confidence": 0.1808, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "surfing", "confidence": 0.9798, "exact_match": false, "vqa_style": 0.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000100081.jpg"}, {"question_id": 579859020, "image_id": 579859, "image": "val2014/COCO_val2014_000000579859.jpg", "question": "What color on the stop light is lit up?", "answer": "yellow", "answer_type": "other", "label_id": 13, "models": {"text": {"answer": "red", "confidence": 0.7016, "exact_match": false, "vqa_style": 0.0}, "fusion": {"answer": "red", "confidence": 0.931, "exact_match": false, "vqa_style": 0.0}}, "image_url": "http://images.cocodataset.org/val2014/COCO_val2014_000000579859.jpg"}]};
+    const {summary, samples} = DATA;
+    const pct = n => `${(n * 100).toFixed(1)}%`;
+    const metric = (value,label) => {
+      const box=document.createElement('div'); box.className='metric';
+      const v=document.createElement('div'); v.className='value'; v.textContent=value;
+      const l=document.createElement('div'); l.className='label'; l.textContent=label;
+      box.append(v,l); return box;
+    };
+    const scores=summary.scores;
+    document.getElementById('metrics').append(
+      metric(summary.train_questions.toLocaleString(),'训练问题'),
+      metric(summary.dev_all_questions.toLocaleString(),'开发问题 · 未过滤'),
+      metric(pct(summary.dev_vocab_coverage),'开发集答案词表覆盖'),
+      metric(pct(scores[summary.selected_model].unfiltered_dev.exact_match),'选中模型 · 未过滤 Exact Match')
+    );
+    const compare=document.getElementById('comparison');
+    for (const mode of ['text','fusion']) {
+      const item=document.createElement('article');
+      const title=document.createElement('b'); title.textContent=mode==='fusion'?'图文融合':'仅文本';
+      const value=document.createElement('strong'); value.textContent=pct(scores[mode].filtered_dev.exact_match);
+      const info=document.createElement('span');
+      info.textContent=`词表内 Exact Match · 未过滤 ${pct(scores[mode].unfiltered_dev.exact_match)} · VQA-style ${pct(scores[mode].unfiltered_dev.vqa_style)}`;
+      item.append(title,value,info); compare.append(item);
+    }
+    document.getElementById('model').value=summary.selected_model;
+    function render() {
+      const model=document.getElementById('model').value;
+      const type=document.getElementById('type').value;
+      const correct=document.getElementById('correct').value;
+      const chosen=samples.filter(s => (type==='all'||s.answer_type===type) &&
+        (correct==='all'||String(s.models[model].exact_match)===correct));
+      document.getElementById('count').textContent=`显示 ${chosen.length} / ${samples.length} 个案例`;
+      const gallery=document.getElementById('gallery'); gallery.replaceChildren();
+      for (const s of chosen) {
+        const card=document.createElement('article'); card.className='card';
+        const img=document.createElement('img'); img.src=s.image_url; img.alt=`COCO 图片 ${s.image_id}`; img.loading='lazy';
+        const body=document.createElement('div'); body.className='body';
+        const tags=document.createElement('div'); tags.className='tags';
+        const typeTag=document.createElement('span'); typeTag.className='tag'; typeTag.textContent=s.answer_type;
+        const status=document.createElement('b'); status.className=s.models[model].exact_match?'good':'bad';
+        status.textContent=s.models[model].exact_match?'答对':'答错'; tags.append(typeTag,status);
+        const question=document.createElement('p'); question.className='question'; question.textContent=s.question;
+        const answer=document.createElement('p'); answer.className='answer';
+        answer.textContent=`答案：${s.models[model].answer}`;
+        const confidence=document.createElement('p'); confidence.className='minor';
+        confidence.textContent=`校准后分数 ${pct(s.models[model].confidence)} · 人工主要答案 ${s.answer}`;
+        const source=document.createElement('a'); source.className='source'; source.href=s.image_url;
+        source.target='_blank'; source.rel='noopener noreferrer'; source.textContent='查看 COCO 原图 ↗';
+        body.append(tags,question,answer,confidence,source); card.append(img,body); gallery.append(card);
+      }
+    }
+    for (const id of ['model','type','correct']) document.getElementById(id).addEventListener('change',render);
+    render();
+  </script>
+</body>
+</html>

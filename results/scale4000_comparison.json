@@ -1,0 +1,67 @@
+{
+  "comparison": "v3 2000-image baseline versus added-data 4000-image run",
+  "split": "development only; held-out 800-image test untouched",
+  "bootstrap": {
+    "unit": "image",
+    "replicates": 10000,
+    "seed": 42
+  },
+  "models": {
+    "text": {
+      "filtered_dev": {
+        "images": 800,
+        "questions": 8083,
+        "old_accuracy": 0.36756154892985277,
+        "new_accuracy": 0.37807744649263886,
+        "difference": 0.010515897562786094,
+        "image_bootstrap_95pct_ci": [
+          0.000989892435488026,
+          0.020142410952272323
+        ]
+      },
+      "unfiltered_dev": {
+        "images": 800,
+        "questions": 8969,
+        "old_accuracy": 0.3312520905340618,
+        "new_accuracy": 0.3407291782807448,
+        "difference": 0.00947708774668302,
+        "image_bootstrap_95pct_ci": [
+          0.0008863518065806558,
+          0.0181619486724911
+        ]
+      }
+    },
+    "fusion": {
+      "filtered_dev": {
+        "images": 800,
+        "questions": 8083,
+        "old_accuracy": 0.42558456018804897,
+        "new_accuracy": 0.45700853643449213,
+        "difference": 0.03142397624644315,
+        "image_bootstrap_95pct_ci": [
+          0.022011647618003862,
+          0.040852705080433795
+        ]
+      },
+      "unfiltered_dev": {
+        "images": 800,
+        "questions": 8969,
+        "old_accuracy": 0.38354331586575985,
+        "new_accuracy": 0.4118630839558479,
+        "difference": 0.02831976809008808,
+        "image_bootstrap_95pct_ci": [
+          0.01986153152525633,
+          0.03683896385378959
+        ]
+      }
+    }
+  },
+  "observed_train_answers": {
+    "old": 900,
+    "new": 985
+  },
+  "dev_questions_with_unseen_train_class": {
+    "old": 60,
+    "new": 10
+  }
+}

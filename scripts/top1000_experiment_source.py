@@ -42,6 +42,8 @@ if ROOT is None:
     raise FileNotFoundError("Run the notebook from the repository root")
 os.chdir(ROOT)
 DATA = Path(os.environ.get("VQA_DATA_ROOT", ROOT / "data")).expanduser().resolve()
+RAW = Path(os.environ.get("VQA_RAW_ROOT", DATA / "raw")).expanduser().resolve()
+IMAGES = Path(os.environ.get("VQA_IMAGE_ROOT", DATA / "images")).expanduser().resolve()
 VENDOR = Path(os.environ.get("VQA_VENDOR_ROOT", ROOT / "vendor")).expanduser().resolve()
 sys.path[:0] = [str(VENDOR / "python"), str(VENDOR / "CLIP-main"), str(ROOT / "scripts")]
 import clip
@@ -113,7 +115,7 @@ print("Unfiltered dev answer types:", dict(Counter(r["answer_type"] for r in all
 # 仅文本输入为 `[q,0,0,0]`。特征归一化后乘以 √512。
 
 # %%
-weight_path = DATA / "raw" / "ViT-B-32.pt"
+weight_path = RAW / "ViT-B-32.pt"
 expected_sha = "40d365715913c9da98579312b702a82c18be219cc2a73407c4526f58eba950af"
 assert hashlib.sha256(weight_path.read_bytes()).hexdigest() == expected_sha
 clip_model, preprocess = clip.load(str(weight_path), device=DEVICE, jit=False)
@@ -128,7 +130,7 @@ class ImageDataset(Dataset):
         return len(self.paths)
     def __getitem__(self, index):
         path = self.paths[index]
-        with Image.open(DATA / "images" / path) as image:
+        with Image.open(IMAGES / path) as image:
             pixels = preprocess(image.convert("RGB"))
         return path, pixels
 

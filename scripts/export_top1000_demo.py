@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -12,8 +13,13 @@ DEMO = ROOT / "demo"
 
 
 def main() -> None:
-    summary = json.loads((RESULTS / "top1000_summary.json").read_text(encoding="utf-8"))
-    predictions = json.loads((RESULTS / "top1000_predictions.json").read_text(encoding="utf-8"))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--summary", type=Path, default=RESULTS / "top1000_summary.json")
+    parser.add_argument("--predictions", type=Path, default=RESULTS / "top1000_predictions.json")
+    parser.add_argument("--output", type=Path, default=DEMO / "top1000.html")
+    arguments = parser.parse_args()
+    summary = json.loads(arguments.summary.read_text(encoding="utf-8"))
+    predictions = json.loads(arguments.predictions.read_text(encoding="utf-8"))
     selected = summary["selected_model"]
     gallery = []
     for answer_type in ("yes/no", "number", "other"):
@@ -31,7 +37,8 @@ def main() -> None:
     template = (DEMO / "top1000_template.html").read_text(encoding="utf-8")
     html = template.replace("__VQA_DATA__", payload)
     assert "data:image/" not in html
-    target = DEMO / "top1000.html"
+    target = arguments.output
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html, encoding="utf-8")
     print(f"Wrote {target} with {len(gallery)} genuine dev predictions")
 
