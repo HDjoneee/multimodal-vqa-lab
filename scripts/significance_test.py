@@ -13,6 +13,7 @@ Run: python scripts/significance_test.py
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
@@ -57,18 +58,22 @@ def bootstrap_ci(rows: list[dict], better: str, worse: str, rounds: int, seed: i
     for row in rows:
         by_image[row["image_id"]].append(row)
     image_ids = sorted(by_image)
+    counts = {
+        image_id: (
+            sum(int(row["models"][better]["exact_match"]) for row in group),
+            sum(int(row["models"][worse]["exact_match"]) for row in group),
+            len(group),
+        )
+        for image_id, group in by_image.items()
+    }
     deltas: list[float] = []
     rng = random.Random(seed)
     for _ in range(rounds):
         sample = [rng.choice(image_ids) for _ in image_ids]
-        correct = {better: 0, worse: 0}
-        total = 0
-        for image_id in sample:
-            for row in by_image[image_id]:
-                total += 1
-                for group in correct:
-                    correct[group] += int(row["models"][group]["exact_match"])
-        deltas.append((correct[better] - correct[worse]) / total)
+        better_correct = sum(counts[image_id][0] for image_id in sample)
+        worse_correct = sum(counts[image_id][1] for image_id in sample)
+        total = sum(counts[image_id][2] for image_id in sample)
+        deltas.append((better_correct - worse_correct) / total)
     deltas.sort()
     mean = sum(deltas) / len(deltas)
     lower = deltas[int(0.025 * len(deltas))]
@@ -78,8 +83,23 @@ def bootstrap_ci(rows: list[dict], better: str, worse: str, rounds: int, seed: i
 
 
 def main() -> None:
-    all_rows = json.loads(PREDICTIONS.read_text(encoding="utf-8"))
-    rows = [row for row in all_rows if row["label_id"] >= 0]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--predictions", type=Path, default=PREDICTIONS)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--groups", default=",".join(GROUPS),
+                        help="Comma-separated model keys, default: text,fusion,finetune")
+    parser.add_argument("--pairs", default=",".join(f"{a}:{b}" for a, b in PAIRS),
+                        help="Comma-separated paired comparisons, e.g. fusion:text")
+    parser.add_argument("--all", action="store_true",
+                        help="Include out-of-vocabulary reference answers")
+    args = parser.parse_args()
+    groups = tuple(args.groups.split(","))
+    pairs = tuple(tuple(item.split(":")) for item in args.pairs.split(","))
+    if not groups or any(len(pair) != 2 or any(mode not in groups for mode in pair)
+                         for pair in pairs):
+        parser.error("Invalid --groups or --pairs")
+    all_rows = json.loads(args.predictions.read_text(encoding="utf-8"))
+    rows = all_rows if args.all else [row for row in all_rows if row["label_id"] >= 0]
     print(f"全部 {len(all_rows)} 题，词表内 {len(rows)} 题，图片 {len({r['image_id'] for r in rows})} 张")
 
     report = {
@@ -87,15 +107,15 @@ def main() -> None:
         "images": len({row["image_id"] for row in rows}),
         "bootstrap_rounds": BOOTSTRAP_ROUNDS,
         "accuracy": {group: sum(r["models"][group]["exact_match"] for r in rows) / len(rows)
-                     for group in GROUPS},
+                     for group in groups},
         "pairs": {},
     }
 
-    for group in GROUPS:
+    for group in groups:
         print(f"  {group:9s} {100 * report['accuracy'][group]:.2f}%")
 
     print()
-    for better, worse in PAIRS:
+    for better, worse in pairs:
         m = mcnemar(rows, better, worse)
         b = bootstrap_ci(rows, better, worse, BOOTSTRAP_ROUNDS, SEED)
         delta = report["accuracy"][better] - report["accuracy"][worse]
@@ -109,8 +129,8 @@ def main() -> None:
               f"McNemar chi2={m['chi2']:.1f} p={m['p_value']:.2e} ({verdict})  "
               f"聚类 bootstrap 95% CI [{100 * b['ci95_low']:+.2f}, {100 * b['ci95_high']:+.2f}]")
 
-    OUTPUT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\n已写入 {OUTPUT.relative_to(ROOT)}")
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\n已写入 {args.output}")
 
 
 if __name__ == "__main__":

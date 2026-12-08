@@ -1,0 +1,72 @@
+{
+  "dataset": "VQA v2 internal held-out",
+  "selection_rule": "Frozen pretrained CLIP and fixed head checkpoints, no training or tuning on held-out data",
+  "manifest_sha256": "caf699f84ce7abbdbb4d144450c158ae44c160435caed4d87da63962783593fe",
+  "train_manifest_sha256": "075ec89a2b4a44972e09c39dc14a9cbc4a717db5409723bbc150eae2c3da1e38",
+  "development_manifest_sha256": "cb7c523f9ee3843a41a503a09e1115699643f2df82fd2c3a67505d91b92f9b91",
+  "archived_dev_preflight_matches_per_group": 24,
+  "selected_model": "fusion",
+  "test_images": 800,
+  "test_questions": 8919,
+  "test_filtered_questions": 8072,
+  "vocab_coverage": 0.9050341966588182,
+  "scores": {
+    "text": {
+      "filtered_test": {
+        "exact_match": 0.3841674925668979,
+        "questions": 8072
+      },
+      "unfiltered_test": {
+        "exact_match": 0.347684718017715,
+        "questions": 8919
+      }
+    },
+    "fusion": {
+      "filtered_test": {
+        "exact_match": 0.4487115956392468,
+        "questions": 8072
+      },
+      "unfiltered_test": {
+        "exact_match": 0.4060993384908622,
+        "questions": 8919
+      }
+    }
+  },
+  "by_question_type": {
+    "number": {
+      "text": {
+        "exact_match": 0.23370025402201525,
+        "questions": 1181
+      },
+      "fusion": {
+        "exact_match": 0.31498729889923793,
+        "questions": 1181
+      }
+    },
+    "other": {
+      "text": {
+        "exact_match": 0.18291528632276385,
+        "questions": 4226
+      },
+      "fusion": {
+        "exact_match": 0.25177472787505917,
+        "questions": 4226
+      }
+    },
+    "yes/no": {
+      "text": {
+        "exact_match": 0.5842824601366743,
+        "questions": 3512
+      },
+      "fusion": {
+        "exact_match": 0.6224373576309795,
+        "questions": 3512
+      }
+    }
+  },
+  "temperatures_from_development": {
+    "text": 1.1840169429779053,
+    "fusion": 1.0095269680023193
+  },
+  "metric_note": "Short-answer classification Exact Match; GQA has one reference answer, VQA v2's official VQA Accuracy is different"
+}

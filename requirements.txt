@@ -7,3 +7,5 @@ ftfy
 regex
 packaging
 tqdm
+ijson>=3.3
+playwright>=1.50

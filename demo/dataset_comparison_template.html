@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VQA v2 与 GQA 小子集对比</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172a3c;background:#f5f7fb}
+    *{box-sizing:border-box}body{margin:0}header{background:linear-gradient(120deg,#142d50,#136f7d);color:#fff}
+    .wrap{max-width:1160px;margin:auto;padding:28px 22px 60px}header .wrap{padding-top:48px;padding-bottom:46px}
+    .eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#cae6e8;font-weight:700}
+    h1{font-size:clamp(30px,4vw,48px);line-height:1.14;margin:10px 0 16px}h2{margin:34px 0 14px}
+    header p{max-width:800px;line-height:1.6;color:#e1f0f0}.note{font-size:14px;color:#4f6072;line-height:1.6}
+    .panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:15px}
+    .panel,.card{background:#fff;border:1px solid #dde5ed;border-radius:14px;box-shadow:0 4px 20px #182e4410}
+    .panel{padding:22px}.panel h3{margin:0 0 6px;font-size:23px}.small{color:#637285;font-size:13px}
+    .metrics{display:flex;gap:18px;flex-wrap:wrap;margin:19px 0}.metric strong{font-size:27px;display:block}.metric span{font-size:12px;color:#637285}
+    .gain{padding:12px 14px;border-radius:9px;background:#e9f5ef;color:#176344;font-weight:750}
+    .heldout{padding:11px 13px;border-radius:9px;background:#eff4fa;font-size:13px;line-height:1.5;color:#254461}
+    .controls{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}.controls label{font-size:13px;font-weight:700;display:grid;gap:5px}
+    select{padding:9px 12px;background:#fff;border:1px solid #adbdcb;border-radius:8px;font:inherit;color:inherit}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .card{overflow:hidden}.card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e7edf2}
+    .card-body{padding:16px}.tag{font-size:12px;background:#eaf0f8;border-radius:99px;padding:4px 9px;color:#365576}
+    .question{font-weight:750;font-size:17px;min-height:50px}.answer{font-weight:780;font-size:18px;margin:10px 0 0}
+    .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;border-top:1px solid #e0e6ed;padding-top:11px}
+    .pair div{font-size:12px}.pair b{display:block;font-size:15px}.right{color:#137452}.wrong{color:#a83b3b}
+    a{color:#155d91}footer{font-size:13px;color:#607184;margin-top:32px}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">Visual Question Answering · controlled subset comparison</div>
+  <h1>VQA v2 与 GQA：小子集图文问答对比</h1>
+  <p>两套公开数据分别训练相同的冻结 CLIP 分类模型。每套数据展示仅文本与图文融合的真实开发集预测；模型只从训练集学习答案类别。</p>
+</div></header>
+<main class="wrap">
+  <h2>实验结果</h2><section class="panels" id="panels"></section>
+  <p class="note">两套数据的答案分布、提问方式和标注规则不同，绝对准确率不可直接解释为谁更难。主要比较各数据集内部“加入图片”带来的提升。VQA v2 的词表内分数经过答案过滤；GQA 每题只有一个短答案。这里都使用分类 Exact Match；800 张保留图片只在固定模型后评价一次，结果未用于调参。这不是官方测试榜单成绩。下方问答卡片来自开发集。图片从数据集原图服务器加载，打开页面需要网络。</p>
+  <h2>图片＋问题 → 答案与置信度</h2>
+  <section class="controls" aria-label="案例筛选">
+    <label>数据集<select id="dataset"><option value="vqa">VQA v2</option><option value="gqa">GQA</option></select></label>
+    <label>突出模型<select id="model"><option value="fusion">图文融合</option><option value="text">仅文本</option></select></label>
+    <label>预测<select id="correct"><option value="all">全部</option><option value="true">正确</option><option value="false">错误</option></select></label>
+  </section>
+  <p class="small" id="count"></p><section class="grid" id="gallery" aria-live="polite"></section>
+  <footer>数据来源：<a href="https://visualqa.org/download">VQA v2</a>、<a href="https://cs.stanford.edu/people/dorarad/gqa/download.html">GQA</a>；图像来源：COCO 2014 与 Visual Genome。置信度由开发集中的独立图片拟合温度，不保证对任意新样本可靠。</footer>
+</main>
+<script>
+  const DATA=__DATA__;
+  const pct=x=>(100*x).toFixed(1)+'%';
+  const pct2=x=>(100*x).toFixed(2)+'%';
+  const labels={vqa:'VQA v2 / COCO 2014',gqa:'GQA / Visual Genome'};
+  for(const key of ['vqa','gqa']){
+    const s=DATA.summaries[key], panel=document.createElement('article');panel.className='panel';
+    const text=s.scores.text.filtered_dev.exact_match, fusion=s.scores.fusion.filtered_dev.exact_match;
+    const title=document.createElement('h3');title.textContent=labels[key];
+    const size=document.createElement('div');size.className='small';size.textContent=`${s.train_images.toLocaleString()} 张训练图 · ${s.train_questions.toLocaleString()} 道训练题 · ${s.dev_images} 张开发图`;
+    const metrics=document.createElement('div');metrics.className='metrics';
+    for(const [name,value] of [['仅文本',text],['图文融合',fusion]]){
+      const box=document.createElement('div');box.className='metric';
+      const strong=document.createElement('strong');strong.textContent=pct(value);
+      const caption=document.createElement('span');caption.textContent=name+' · 词表内 Exact Match';
+      box.append(strong,caption);metrics.append(box);
+    }
+    const gain=document.createElement('div');gain.className='gain';gain.textContent=`加入图片：${fusion>=text?'+':''}${((fusion-text)*100).toFixed(2)} 个百分点`;
+    const all=document.createElement('p');all.className='small';all.textContent=`全部开发题：仅文本 ${pct(s.scores.text.unfiltered_dev.exact_match)}；图文 ${pct(s.scores.fusion.unfiltered_dev.exact_match)}；词表覆盖 ${pct(s.dev_vocab_coverage)}`;
+    const held=DATA.final_tests[key], pair=DATA.final_significance[key].pairs.fusion_vs_text;
+    const test=document.createElement('p');test.className='heldout';
+    test.textContent=`800 张保留图（一次性评价）：纯文本 ${pct2(held.scores.text.filtered_test.exact_match)}，图文 ${pct2(held.scores.fusion.filtered_test.exact_match)}；提升 +${(100*pair.difference).toFixed(2)} 点，图片配对 95% 区间 [+${(100*pair.bootstrap.ci95_low).toFixed(2)}, +${(100*pair.bootstrap.ci95_high).toFixed(2)}]。`;
+    panel.append(title,size,metrics,gain,all,test);document.getElementById('panels').append(panel);
+  }
+  const escapeText=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e};
+  function render(){
+    const dataset=document.getElementById('dataset').value,model=document.getElementById('model').value,correct=document.getElementById('correct').value;
+    const selected=DATA.samples.filter(s=>s.dataset===dataset&&(correct==='all'||String(s.models[model].exact_match)===correct));
+    document.getElementById('count').textContent=`显示 ${selected.length} 个真实开发集案例`;
+    const gallery=document.getElementById('gallery');gallery.replaceChildren();
+    for(const s of selected){
+      const card=document.createElement('article');card.className='card';
+      const img=document.createElement('img');img.src=s.image_url;img.alt=`${labels[dataset]} 图片 ${s.image_id}`;img.loading='lazy';
+      const body=document.createElement('div');body.className='card-body';
+      const tag=escapeText('span',s.question_type,'tag');
+      const question=escapeText('p',s.question,'question');
+      const answer=escapeText('p',`答案：${s.models[model].answer} · 置信度 ${pct(s.models[model].confidence)}`,'answer');
+      const truth=escapeText('p',`参考答案：${s.answer}`,'small');
+      const pair=document.createElement('div');pair.className='pair';
+      for(const mode of ['text','fusion']){
+        const cell=document.createElement('div');cell.append(escapeText('span',mode==='text'?'仅文本':'图文融合'));
+        cell.append(escapeText('b',s.models[mode].answer,s.models[mode].exact_match?'right':'wrong'));
+        cell.append(escapeText('span',pct(s.models[mode].confidence)));pair.append(cell);
+      }
+      const source=document.createElement('a');source.href=s.image_url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='查看原图';
+      body.append(tag,question,answer,truth,pair,source);card.append(img,body);gallery.append(card);
+    }
+  }
+  for(const id of ['dataset','model','correct'])document.getElementById(id).addEventListener('change',render);
+  render();
+</script>
+</body>
+</html>

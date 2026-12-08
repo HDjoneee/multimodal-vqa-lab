@@ -1,0 +1,77 @@
+{
+  "table": "Table 4: parameter and inference cost for aligned VQA model architectures",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "python": "3.11.0rc2",
+  "torch": "2.9.0+cu128",
+  "input": {
+    "image": "224x224 RGB",
+    "text_tokens": 77,
+    "batch_size": 1,
+    "question_id": 393421000
+  },
+  "timing": {
+    "warmup_per_group": 5,
+    "repeats_per_group": 30,
+    "order": "randomized within each repeat, seed 42",
+    "metric": "median synchronized CUDA wall time per forward",
+    "excludes": "decode, preprocess, tokenization, disk I/O, host-to-GPU transfer"
+  },
+  "mac_accounting": "Conv/linear and attention QK/AV matmuls only; excludes LayerNorm, activations, preprocessing, disk I/O. Approximate FLOPs = 2 x MACs.",
+  "memory_accounting": "torch.cuda.max_memory_allocated after warmup; includes resident CLIP and head weights plus forward allocations, excludes CUDA reserved cache",
+  "weights_note": "Pretrained CLIP and randomly initialized head used; parameter counts, MACs and forward tensor shapes match the trained three-way architectures.",
+  "parameter_parts": {
+    "clip_total": 151277313,
+    "clip_visual": 87849216,
+    "clip_text_and_logit_scale": 63428097,
+    "head": 1562088,
+    "finetune_visual_tail": 7482624
+  },
+  "mac_parts": {
+    "image": 4408811520,
+    "text": 2979770368,
+    "head": 1560576,
+    "text_only": 2981330944,
+    "fusion": 7390142464
+  },
+  "groups": {
+    "text": {
+      "total_resident_params": 152839401,
+      "active_params": 64990185,
+      "trainable_params": 1562088,
+      "trainable_percent_of_total": 1.022045355961582,
+      "macs": 2981330944,
+      "flops_approx_2x_macs": 5962661888,
+      "latency_ms_median": 16.735699988203123,
+      "latency_ms_min": 11.719000001903623,
+      "latency_ms_max": 23.628299997653812,
+      "peak_cuda_allocated_bytes": 630681600,
+      "peak_cuda_allocated_mib": 601.46484375
+    },
+    "fusion": {
+      "total_resident_params": 152839401,
+      "active_params": 152839401,
+      "trainable_params": 1562088,
+      "trainable_percent_of_total": 1.022045355961582,
+      "macs": 7390142464,
+      "flops_approx_2x_macs": 14780284928,
+      "latency_ms_median": 33.46395000698976,
+      "latency_ms_min": 23.39630003552884,
+      "latency_ms_max": 46.637199993710965,
+      "peak_cuda_allocated_bytes": 638501376,
+      "peak_cuda_allocated_mib": 608.92236328125
+    },
+    "finetune": {
+      "total_resident_params": 152839401,
+      "active_params": 152839401,
+      "trainable_params": 9044712,
+      "trainable_percent_of_total": 5.917788175576532,
+      "macs": 7390142464,
+      "flops_approx_2x_macs": 14780284928,
+      "latency_ms_median": 28.71619997313246,
+      "latency_ms_min": 23.008299991488457,
+      "latency_ms_max": 49.45769999176264,
+      "peak_cuda_allocated_bytes": 638501376,
+      "peak_cuda_allocated_mib": 608.92236328125
+    }
+  }
+}

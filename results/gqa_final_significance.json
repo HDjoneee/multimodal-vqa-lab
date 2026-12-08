@@ -1,0 +1,27 @@
+{
+  "filtered_questions": 12830,
+  "images": 800,
+  "bootstrap_rounds": 10000,
+  "accuracy": {
+    "text": 0.3547934528448948,
+    "fusion": 0.4138737334372564
+  },
+  "pairs": {
+    "fusion_vs_text": {
+      "difference": 0.059080280592361645,
+      "mcnemar": {
+        "better_only_correct": 2666,
+        "worse_only_correct": 1908,
+        "discordant": 4574,
+        "chi2": 125.61521644075208,
+        "p_value": 3.7327609137153165e-29
+      },
+      "bootstrap": {
+        "mean": 0.059014819160902496,
+        "ci95_low": 0.0473104848153642,
+        "ci95_high": 0.07098039215686275,
+        "excludes_zero": true
+      }
+    }
+  }
+}

@@ -24,6 +24,8 @@ TARGET = ROOT / "notebooks" / "v1-3200-4-pilot.ipynb"
 IMAGES = ("data_distribution.png", "training_curves.png",
           "top1000_training_curves.png", "top1000_by_type.png",
           "scale4000_training_curves.png", "scale4000_by_type.png",
+          "gqa_training_curves.png", "gqa_by_type.png",
+          "final_test_comparison.png",
           "three_way_training_curves.png", "three_way_by_type.png")
 
 

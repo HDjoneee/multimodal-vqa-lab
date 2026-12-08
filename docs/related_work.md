@@ -129,6 +129,29 @@ BLIP-2（arXiv:2301.12597）、LLaVA（arXiv:2304.08485）。把 VQA 当生成�
 }
 ```
 
+## v5 新增文献：GQA 与 Visual Genome
+
+GQA 的 balanced 问题、结构类型和组合推理设计见 Hudson 与 Manning 的 [CVPR 2019 论文](https://openaccess.thecvf.com/content_CVPR_2019/papers/Hudson_GQA_A_New_Dataset_for_Real-World_Visual_Reasoning_and_Compositional_CVPR_2019_paper.pdf)。本项目的 GQA 图片来自 Visual Genome，数据集与密集标注背景见 Krishna 等人的 [Visual Genome 论文](https://link.springer.com/article/10.1007/s11263-016-0981-7)。这两项补充文献已收入 `paper/references.bib`。
+
+```bibtex
+@inproceedings{hudson2019gqa,
+  title={GQA: A New Dataset for Real-World Visual Reasoning and Compositional Question Answering},
+  author={Hudson, Drew A. and Manning, Christopher D.},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},
+  year={2019},
+  pages={6700--6709}
+}
+
+@article{krishna2017visual,
+  title={Visual Genome: Connecting Language and Vision Using Crowdsourced Dense Image Annotations},
+  author={Krishna, Ranjay and Zhu, Yuke and Groth, Oliver and Johnson, Justin and Hata, Kenji and Kravitz, Joshua and Chen, Stephanie and Kalantidis, Yannis and Li, Li-Jia and Shamma, David A. and Bernstein, Michael and Fei-Fei, Li},
+  journal={International Journal of Computer Vision},
+  volume={123},
+  pages={32--73},
+  year={2017}
+}
+```
+
 ## 数量建议
 
 必引 5 篇（第一、二节）是底线。融合挑 1 篇（MLB 最贴）。闭集局限挑 1 篇。总计 7 到 8 篇对大作业的 Related Work 刚好，再多会显得堆砌。生成式那两篇只在 Discussion 提一句，不进 Related Work。

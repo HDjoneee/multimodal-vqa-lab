@@ -1,0 +1,65 @@
+{
+  "comparison": "Within-dataset frozen-CLIP image contribution",
+  "warning": "VQA v2 and GQA have different answer vocabularies and question distributions; absolute accuracies are not a controlled cross-dataset ranking",
+  "bootstrap": {
+    "unit": "image",
+    "replicates": 10000,
+    "seed": 42
+  },
+  "datasets": {
+    "vqa_v2": {
+      "train_images": 4000,
+      "train_questions": 42065,
+      "dev_vocab_coverage": 0.9012152971345746,
+      "filtered_dev": {
+        "images": 800,
+        "questions": 8083,
+        "text_accuracy": 0.37807744649263886,
+        "fusion_accuracy": 0.45700853643449213,
+        "fusion_minus_text": 0.07893108994185327,
+        "image_bootstrap_95pct_ci": [
+          0.06664094854655622,
+          0.09146971927893656
+        ]
+      },
+      "unfiltered_dev": {
+        "images": 800,
+        "questions": 8969,
+        "text_accuracy": 0.3407291782807448,
+        "fusion_accuracy": 0.4118630839558479,
+        "fusion_minus_text": 0.07113390567510314,
+        "image_bootstrap_95pct_ci": [
+          0.06003091001892387,
+          0.08247823176442352
+        ]
+      }
+    },
+    "gqa": {
+      "train_images": 4000,
+      "train_questions": 42106,
+      "dev_vocab_coverage": 0.9840854924271546,
+      "filtered_dev": {
+        "images": 800,
+        "questions": 12800,
+        "text_accuracy": 0.350390625,
+        "fusion_accuracy": 0.42125,
+        "fusion_minus_text": 0.070859375,
+        "image_bootstrap_95pct_ci": [
+          0.05862153446987409,
+          0.08328160167756783
+        ]
+      },
+      "unfiltered_dev": {
+        "images": 800,
+        "questions": 13007,
+        "text_accuracy": 0.34481433074498347,
+        "fusion_accuracy": 0.4145460136849389,
+        "fusion_minus_text": 0.06973168293995541,
+        "image_bootstrap_95pct_ci": [
+          0.0577196699572184,
+          0.08196981657797588
+        ]
+      }
+    }
+  }
+}

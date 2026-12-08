@@ -1,8 +1,28 @@
-# VQA v2 图文视觉问答课程实验
+# VQA v2 与 GQA 图文视觉问答课程实验
 
-当前版本为 **v4：4,000 张训练图片、42,065 道训练问答、Top-1,000 短答案分类**。冻结 CLIP 图文模型在同一开发集的词表内 Exact Match 达到 **45.70%**；实验过程见 [已运行的 v4 Notebook](notebooks/v4-42065-2-scale.ipynb)，问答与置信度见 [HTML 展示](demo/scale4000.html)。v3 与三组对齐实验继续保留作为历史对照，详见 [Notebook 索引](notebooks/README.md)。
+当前版本新增 **v5 GQA balanced 小子集对比**：GQA 训练 4,000 张图、42,106 道问答；VQA v2 v4 训练 4,000 张图、42,065 道问答。冻结 CLIP 图文模型的词表内开发集 Exact Match 分别为 **42.13%** 和 **45.70%**，相对各自纯文本基线提高 **7.09** 和 **7.89** 个百分点。由于两个数据集分别建立答案词表，不能用绝对准确率判断数据集难度。阅读 [实验方法与结果](docs/gqa_comparison.md)、[已运行的 GQA Notebook](notebooks/v5-42106-2-gqa.ipynb)、[HTML 对比展示](demo/dataset_comparison.html)与 [6 页 IEEE 论文 PDF](output/pdf/main.pdf)。v4 和此前三组对齐实验继续保留，详见 [Notebook 索引](notebooks/README.md)。
 
-Notebook 按 `v<阶段>-<训练 QA 数>-<对照组数>-<实验类型>.ipynb` 命名，四个阶段的规模与成绩对照见 [notebooks/README.md](notebooks/README.md)。原始数据、模型权重和图片存放在本地。
+Notebook 按 `v<阶段>-<训练 QA 数>-<对照组数>-<实验类型>.ipynb` 命名，各阶段的规模与成绩对照见 [notebooks/README.md](notebooks/README.md)。原始数据、模型权重和图片存放在本地。
+
+## v5：GQA 对比与最终展示
+
+GQA 问题和答案来自 [官方 balanced train/val](https://cs.stanford.edu/people/dorarad/gqa/download.html)，图片来自 Visual Genome。脚本从官方训练问题构建独立 Top-1,000 词表，在官方训练图片中抽 4,000 张训练图，在官方验证图片中抽 800 张开发图，并另外保留 800 张内部测试图。开发集的 13,007 道问题中，12,800 道答案在词表内；只用开发集选轮次和校准。模型冻结后，VQA v2 与 GQA 各 800 张内部测试图只评估一次，没有用测试结果调参。GQA 一题一个短答案，指标是分类 Exact Match。
+
+| 数据集 | 纯文本 | 冻结 CLIP 图文融合 | 图文增益（95% 图片配对 bootstrap 区间） |
+| --- | ---: | ---: | ---: |
+| VQA v2 v4，词表内开发集 | 37.81% | 45.70% | +7.89 点（+6.66 至 +9.15） |
+| GQA v5，词表内开发集 | 35.04% | 42.13% | +7.09 点（+5.86 至 +8.33） |
+
+| 内部保留测试集 | 纯文本词表内 | 图文融合词表内 | 图文增益（95% 图片配对区间） |
+| --- | ---: | ---: | ---: |
+| VQA v2，800 图 / 8,072 词表内题 | 38.42% | **44.87%** | +6.45 点（+5.19 至 +7.73） |
+| GQA，800 图 / 12,830 词表内题 | 35.48% | **41.39%** | +5.91 点（+4.73 至 +7.10） |
+
+这些是官方验证标注划出的内部测试子集，不是官方测试榜单成绩。测试集已用于本版最终报告，后续迭代不得用它挑选超参数。
+
+最终评价流程和配对检验结果见 [已执行 Notebook](notebooks/v5-2datasets-final-evaluation.ipynb)、[VQA 测试 JSON](results/vqa_final_test_summary.json)、[GQA 测试 JSON](results/gqa_final_test_summary.json)；完整复现步骤见 [GQA 对比报告](docs/gqa_comparison.md)。
+
+课程待办中的参数量、MACs、RTX 4060 推理延时和显存见 [成本 JSON](results/cost_table.json)及论文 Table IV；三组模型的 [37.48 秒演示录屏](demo/three_way_walkthrough.webm)与四张论文截图来自 [原 HTML 演示](demo/three_way.html)。论文 LaTeX 源码位于 [paper/main.tex](paper/main.tex)，提交前需把首页作者占位信息换成实际姓名、单位和邮箱。
 
 ## 目录结构
 
@@ -104,7 +124,7 @@ Notebook 同时报告词表内与未过滤开发题的 Exact Match，并依据 1
 
 ### 下一步
 
-若这版用于最终提交，先固定模型，在留出的 800 张测试图片上只评价一次；测试结果不用于调参。若继续改进模型，先在开发集上试更大训练集，并关注目前准确率较低的数量题和其他题。v4 图文模型在第 5 轮达到开发集选模峰值，继续训练时训练损失下降而开发准确率没有同步提高，可针对这一现象检查过拟合。
+本版已固定模型并在留出的 800 张 VQA 测试图上只评价一次：词表内纯文本 38.42%、图文 44.87%；结果未用于调参。后续改进只在开发集上尝试更大训练集，并关注目前准确率较低的数量题和其他题。v4 图文模型在第 5 轮达到开发集选模峰值，继续训练时训练损失下降而开发准确率没有同步提高，可针对这一现象检查过拟合。已公布的内部测试集不应再用于选择新版本。
 
 ## 三组对齐对照实验
 

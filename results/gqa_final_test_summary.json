@@ -1,0 +1,92 @@
+{
+  "dataset": "GQA balanced internal held-out",
+  "selection_rule": "Frozen pretrained CLIP and fixed head checkpoints, no training or tuning on held-out data",
+  "manifest_sha256": "8b95835ff9a95bc692d70eed6f7586ace56a96948d7882efd505cc0b0d243a23",
+  "train_manifest_sha256": "52c9c366c2149c1a861f2e112aa0705a7d267269d8b543721411c4b1de1f9add",
+  "development_manifest_sha256": "8fca73e05cf0f6e02894a43d0bc51532e9e355619a9264028488a4fd112cefbb",
+  "archived_dev_preflight_matches_per_group": 24,
+  "selected_model": "fusion",
+  "test_images": 800,
+  "test_questions": 13010,
+  "test_filtered_questions": 12830,
+  "vocab_coverage": 0.9861644888547272,
+  "scores": {
+    "text": {
+      "filtered_test": {
+        "exact_match": 0.3547934528448948,
+        "questions": 12830
+      },
+      "unfiltered_test": {
+        "exact_match": 0.3498847040737894,
+        "questions": 13010
+      }
+    },
+    "fusion": {
+      "filtered_test": {
+        "exact_match": 0.4138737334372564,
+        "questions": 12830
+      },
+      "unfiltered_test": {
+        "exact_match": 0.4081475787855496,
+        "questions": 13010
+      }
+    }
+  },
+  "by_question_type": {
+    "choose": {
+      "text": {
+        "exact_match": 0.4364937388193202,
+        "questions": 1677
+      },
+      "fusion": {
+        "exact_match": 0.44782349433512225,
+        "questions": 1677
+      }
+    },
+    "compare": {
+      "text": {
+        "exact_match": 0.5691609977324263,
+        "questions": 441
+      },
+      "fusion": {
+        "exact_match": 0.5328798185941043,
+        "questions": 441
+      }
+    },
+    "logical": {
+      "text": {
+        "exact_match": 0.5723598435462842,
+        "questions": 1534
+      },
+      "fusion": {
+        "exact_match": 0.5990873533246415,
+        "questions": 1534
+      }
+    },
+    "query": {
+      "text": {
+        "exact_match": 0.19065504807692307,
+        "questions": 6656
+      },
+      "fusion": {
+        "exact_match": 0.28140024038461536,
+        "questions": 6656
+      }
+    },
+    "verify": {
+      "text": {
+        "exact_match": 0.5262768319763138,
+        "questions": 2702
+      },
+      "fusion": {
+        "exact_match": 0.5669874167283494,
+        "questions": 2702
+      }
+    }
+  },
+  "temperatures_from_development": {
+    "text": 1.4494953155517578,
+    "fusion": 1.4723842144012451
+  },
+  "metric_note": "Short-answer classification Exact Match; GQA has one reference answer, VQA v2's official VQA Accuracy is different"
+}

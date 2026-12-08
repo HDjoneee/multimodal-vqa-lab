@@ -1,0 +1,200 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\input{generated_results.tex}
+
+\begin{document}
+\title{Closed-Set Visual Question Answering with Frozen CLIP: Data-Scale and Dataset Comparisons}
+\author{\IEEEauthorblockN{Course Project Team}
+\IEEEauthorblockA{Neural Networks and Deep Learning Course Project\\
+Author names and affiliations to be supplied before submission}}
+\maketitle
+
+\begin{abstract}
+We study a constrained visual question answering (VQA) system that predicts a short answer from a fixed 1,000-class vocabulary. The model uses a pretrained CLIP ViT-B/32 image encoder and text encoder, a four-part feature fusion, and a small multilayer perceptron. Two controlled questions guide the study: whether adding the image improves over a question-only model, and whether increasing the number of training examples improves the frozen-encoder system. On our VQA v2 subset, expanding from 2,000 to 4,000 training images increases development-set in-vocabulary exact match from 42.56\% to 45.70\%. At 4,000 images, image-question fusion exceeds the text-only control by 7.89 percentage points. A matched-size GQA balanced subset with 4,000 images and 42,106 training questions yields a within-dataset image contribution of \GQAGain{} percentage points. Frozen models were subsequently evaluated once on 800 held-out images per dataset: image-question exact match is 44.87\% for VQA v2 and 41.39\% for GQA on in-vocabulary questions. We also compare frozen fusion with a last-block visual fine-tuning condition and measure parameters, analytic multiply-accumulate counts, latency, and memory on an RTX 4060. The datasets use separate answer vocabularies and labels; these internal results are not official test leaderboard scores.
+\end{abstract}
+
+\begin{IEEEkeywords}
+visual question answering, CLIP, GQA, VQA v2, multimodal fusion, controlled experiment
+\end{IEEEkeywords}
+
+\section{Introduction}
+Visual question answering requires a system to combine the content of an image with a natural-language question. A question-only classifier can exploit answer priors, while a vision-language model can use image evidence but may also overfit a small training subset. VQA v2 was designed to reduce language-only shortcuts by pairing similar questions with different images and answers \cite{goyal2017making}. GQA emphasizes compositional reasoning over real images and supplies balanced questions with structural type annotations \cite{hudson2019gqa}. These properties make the two datasets useful for studying the value of visual input, provided their scores are interpreted under their own protocols.
+
+Our course project targets a resource-limited, inspectable system rather than full-parameter training of a large generative vision-language model. We use the released CLIP ViT-B/32 encoders \cite{radford2021learning}, freeze both in the main experiments, and train a 1.56-million-parameter answer head. This design permits explicit text-only and image-question controls, an auditable answer vocabulary, and a static HTML demonstration of real predictions with calibrated confidence. The complete training process is saved in executed Jupyter notebooks.
+
+This report contributes three comparisons. First, it evaluates the contribution of images within each of two public datasets while holding the classifier architecture and optimizer fixed. Second, it expands the VQA v2 training sample from 2,000 to 4,000 images while preserving the original 2,000 image groups. Third, it places a last-block visual fine-tuning condition alongside text-only and frozen-fusion models under a matched 10-epoch budget. We additionally report one-time held-out evaluation, an architecture-level cost table, and concrete successes and failures. We distinguish internal development and held-out accuracy from official VQA or GQA leaderboard scores throughout.
+
+\section{Related Work}
+The original VQA benchmark joined natural-language questions, real images, and ten human answers per question \cite{antol2015vqa}. VQA v2 subsequently introduced balanced complementary pairs to increase the importance of visual evidence \cite{goyal2017making}. GQA uses Visual Genome images and structured scene descriptions to create questions that probe attributes, relations, comparisons, and logical operations \cite{hudson2019gqa,krishna2017visual}. We use its balanced training and validation question files, but not the scene graphs at model input: the evaluated model only receives pixels and the question string.
+
+CLIP provides jointly trained image and text representations with broad transfer potential \cite{radford2021learning}. We use its two encoders as frozen feature extractors, which isolates the effect of a modest supervised answer head. Multiplicative interactions have long been used in multimodal VQA fusion, including compact bilinear pooling and Hadamard-product approaches \cite{fukui2016multimodal,kim2017hadamard}. Our concatenation of text, image, elementwise product, and absolute difference is simpler than those architectures and keeps the trainable component small. Fine-tuning a pretrained representation can improve domain fit, but on limited data it can also distort useful pretrained features \cite{kumar2022finetuning}; therefore a frozen control is essential.
+
+\section{Datasets and Evaluation Protocol}
+\subsection{VQA v2 Subset}
+The VQA v2 real-image questions and annotations are paired by question ID and image ID with COCO 2014 train images. The answer label is the official \texttt{multiple\_choice\_answer}, lowercased and stripped; the ten human answers are retained for a separate VQA-style analysis. We construct the Top-1,000 answer vocabulary exclusively from the full official VQA v2 training annotations, ordered by frequency with alphabetic tie breaking. Images containing at least six in-vocabulary questions are eligible. A density-stratified sample selects whole image groups, retaining the natural spread of questions per image. Version 3 contained 2,000 images and 20,989 questions; version 4 retains those images and adds 2,000, reaching 4,000 images and 42,065 questions. Observed training answer classes increase from 900 to 985 out of 1,000.
+
+Official VQA v2 validation images are split by image ID into disjoint internal development and test pools. The frozen development subset contains 800 images, 8,083 in-vocabulary questions, and 8,969 total questions; the other 800-image internal test subset is held out from model choice. The 886 out-of-vocabulary development questions remain in the unfiltered metric and cannot be answered by the closed-set classifier. The development images are further divided into 600 for selecting the epoch and 200 for fitting a softmax temperature. The final development table aggregates both groups; this is useful for comparison but does not replace a one-time final test evaluation.
+
+\subsection{GQA Balanced Subset}
+For GQA, we read the official version 1.2 balanced train and balanced validation question files. Original Visual Genome images are located through the Visual Genome image metadata index; only sampled individual images are downloaded. A separate Top-1,000 short-answer vocabulary is constructed from all 943,000 balanced training questions. We select 4,000 training images by the same image-level density-stratified rule and cap training at 12 randomly selected in-vocabulary questions per image, giving 42,106 training questions. The cap matches the VQA v2 training question count to within 41 examples, while preserving 4,000 distinct training images. The selected training questions touch \GQASeenAnswers{} of the 1,000 classes.
+
+Balanced GQA validation images are divided by image ID into two internal pools. We take 800 images for development and reserve 800 as an internal test set. All 13,007 questions on the development images are kept; 12,800 have answers in the training vocabulary. This development set is again split into 600 images for epoch selection and 200 for temperature fitting. GQA provides one short answer per question, so it is evaluated by exact match rather than VQA v2's ten-annotator agreement score. We report GQA structural categories (query, verify, logical, choose, compare) only for analysis, not as model input.
+
+\begin{table}[t]
+\centering
+\caption{Dataset subsets. Train images and questions are closely matched; evaluation labels and distributions remain dataset-specific.}
+\label{tab:data}
+\begin{tabular}{lrrr}
+\toprule
+Subset & Train images & Train QA & Dev QA (in/all)\\
+\midrule
+VQA v2 v3 & 2,000 & 20,989 & 8,083 / 8,969\\
+VQA v2 v4 & 4,000 & 42,065 & 8,083 / 8,969\\
+GQA balanced & 4,000 & 42,106 & 12,800 / 13,007\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics and Comparability}
+Our primary metric is short-answer exact match: the predicted vocabulary item equals the dataset's reference short answer. We report an in-vocabulary metric to expose learnable closed-set accuracy and an unfiltered metric that counts out-of-vocabulary reference answers as incorrect. Because the vocabularies are constructed separately and GQA's questions and single-answer labels differ from VQA v2's human-annotated majority answer, a direct comparison of their absolute accuracies is not a controlled ranking of dataset difficulty. Our cross-dataset statement instead concerns the \emph{within-dataset} change from text-only to image-question input. A paired bootstrap resamples whole images (10,000 replicates, seed 42), preserving dependence among questions on one image. Confidence intervals describe uncertainty across images in the named internal split, not cross-dataset causality or official test performance.
+
+\section{Model and Training}
+\subsection{Frozen CLIP Representations and Fusion}
+CLIP ViT-B/32 takes a 224$\times$224 image, divides it into 7$\times$7 patches, and uses a 12-block visual transformer with 768 hidden units. Its text encoder uses a context length of 77 tokens, 12 transformer blocks, and width 512. Both encoders produce 512-dimensional global representations. We $\ell_2$-normalize each representation and multiply by $\sqrt{512}$ to retain practical feature scale. Let $q$ denote the question vector and $v$ the image vector. The frozen-fusion feature is
+\begin{equation}
+z_{\mathrm{fusion}}=[q;v;q\odot v;|q-v|]\in\mathbb{R}^{2048}.
+\end{equation}
+The text-only control substitutes $z_{\mathrm{text}}=[q;0;0;0]$, so it has the same head dimensions, initialization procedure, and optimization budget. The classifier is $\mathrm{Linear}(2048,512)$, ReLU, dropout at probability 0.2, and $\mathrm{Linear}(512,1000)$. Each run trains the head from a fresh seed-42 initialization. The full CLIP image and text encoders remain frozen in both main groups. The answer type label is never given to the model.
+
+\subsection{Optimization and Aligned Fine-Tuning Control}
+The VQA v2 v4 and GQA main experiments use 16 epochs, batch size 256, AdamW learning rate $8\times10^{-4}$, and weight decay 0.01. The best epoch is chosen using only the 600-image model-selection portion of development. The 200-image calibration portion optimizes one scalar softmax temperature after model selection. Its fitted confidence is descriptive and is not a guarantee for arbitrary uploaded questions.
+
+A separate VQA v2 v3 three-way experiment evaluates text-only, frozen fusion, and fusion with the final visual transformer block, post-layer normalization, and visual projection unfrozen. The three groups start from freshly initialized heads and share the same 10 epochs, batch size 32, data, seed, and head learning rate. The trainable visual tail uses a smaller learning rate of $10^{-5}$. This aligned comparison answers a narrower question than the 16-epoch main runs; the two budgets must not be pooled as if they were one controlled experiment. The first eleven visual blocks are frozen and their image features may be cached during training, but full image inference is used in the cost benchmark.
+
+\section{Experimental Results}
+\subsection{Image Contribution and Training-Data Scale}
+Table~\ref{tab:main} compares the main text-only and frozen-fusion systems. On VQA v2 v4, the image raises filtered exact match from 37.81\% to 45.70\%, a gain of 7.89 points. The unfiltered scores are 34.07\% and 41.19\%, respectively. On matched-size GQA, the corresponding filtered values are \GQATextFiltered\% and \GQAFusionFiltered\%, with a within-GQA gain of \GQAGain{} points. An image-clustered 95\% interval for the GQA gain is [\GQAGainLow, \GQAGainHigh] percentage points. These observations support the need for image evidence within each sampled task, without implying that their absolute accuracies have identical meaning. The GQA majority-answer baseline is \GQAMajority\% on all development questions; \GQAUnseenDev{} in-vocabulary development questions have answer classes absent from the sampled training subset. The frozen-fusion GQA model is selected at epoch \GQASelectionEpoch{} using the 600-image selection split.
+
+\begin{table}[t]
+\centering
+\caption{Main frozen-CLIP results, development exact match (\%). Each dataset uses its own Top-1,000 answer vocabulary.}
+\label{tab:main}
+\begin{tabular}{llrr}
+\toprule
+Dataset & Input & In-vocab & All questions\\
+\midrule
+VQA v2 v3 & Text & 36.76 & 33.13\\
+           & Image + text & 42.56 & 38.35\\
+VQA v2 v4 & Text & 37.81 & 34.07\\
+           & Image + text & \textbf{45.70} & \textbf{41.19}\\
+GQA        & Text & \GQATextFiltered & \GQATextAll\\
+           & Image + text & \GQAFusionFiltered & \GQAFusionAll\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Increasing VQA v2 training images from 2,000 to 4,000 improves the frozen image-question model by 3.14 points in-vocabulary and 2.83 points unfiltered. The paired, image-clustered bootstrap interval for the 3.14-point development gain is [2.20, 4.09] points. The same expansion reduces in-vocabulary development questions whose answer class was unseen in the sampled training set from 60 to 10. This is a plausible mechanism for part of the gain, though more examples per already-seen class and broader visual diversity also change at the same time. The VQA v4 fusion head reaches its best model-selection accuracy at epoch 5 while training loss continues falling later, suggesting that more epochs alone are unlikely to solve remaining errors.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/scale4000_training_curves.png}
+\caption{VQA v2 v4 head-training loss and 600-image model-selection exact match. The saved model is selected by development accuracy, not final training loss.}
+\label{fig:curves-vqa}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/gqa_training_curves.png}
+\caption{GQA head-training curves under the same 16-epoch optimizer protocol. The data and answer labels are GQA-specific.}
+\label{fig:curves-gqa}
+\end{figure}
+
+\subsection{One-Time Held-Out Evaluation}
+After fixing the sampled data, answer vocabularies, architecture, optimizer, chosen epochs, and calibration temperatures, we evaluated the archived VQA v2 v4 and GQA v5 text and frozen-fusion heads once on their respective 800-image internal test splits. The earlier text checkpoints were reconstructed with the original seeds and cached frozen features; all 8,083 VQA and 12,800 GQA in-vocabulary development predictions exactly matched the archived runs before test evaluation. A further 24-question development preflight per dataset and group verified that live CLIP inference reproduced archived predictions. No test label was used to select a model or alter a parameter.
+
+The VQA v2 test set has 8,072 in-vocabulary questions among 8,919 total (90.50\% coverage). Text-only and frozen fusion obtain 38.42\% and 44.87\% in-vocabulary exact match, respectively; across all questions they obtain 34.77\% and 40.61\%. The paired fusion-minus-text gain is 6.45 percentage points, with image-bootstrap 95\% interval [5.19, 7.73] and uncorrected McNemar $p=7.51\times10^{-29}$. GQA has 12,830 in-vocabulary questions among 13,010 total (98.62\% coverage). Text-only and frozen fusion score 35.48\% and 41.39\% in-vocabulary, and 34.99\% and 40.81\% across all questions. Its paired gain is 5.91 points, interval [4.73, 7.10], and McNemar $p=3.73\times10^{-29}$. Both intervals exclude zero and support a within-dataset benefit from visual input. The held-out fusion scores are slightly below their development scores, by 0.83 points for VQA v2 and 0.74 points for GQA. These are internal splits of the publicly labeled validation sets, not official benchmark test submissions.
+
+\subsection{Frozen Versus Partially Fine-Tuned Vision}
+Table~\ref{tab:aligned} reports the distinct, aligned 10-epoch VQA v2 experiment. Frozen fusion exceeds text-only by 5.7 percentage points in filtered development exact match, whereas the last-block fine-tuned model scores 0.8 points below frozen fusion under this budget. The frozen-minus-fine-tuned difference is 0.8 points, but its image-clustered 95\% bootstrap interval is [-0.22, 1.79] points and includes zero. Thus these data do not establish a reliable winner between the two image-based conditions; they do caution against assuming that unfreezing more parameters automatically helps a small subset. Only one data sample, random seed, fine-tuning depth, and learning-rate setting were evaluated. The architecture-cost result below also shows the parameter cost of this attempt.
+
+\begin{table}[t]
+\centering
+\caption{Aligned VQA v2 v3 ablation, 10 epochs and batch size 32.}
+\label{tab:aligned}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Group & In-vocab (\%) & All QA (\%)\\
+\midrule
+Text & 35.9 & 32.3\\
+Frozen fusion & \textbf{41.6} & \textbf{37.5}\\
+Visual-tail tuned & 40.8 & 36.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Question Types and Concrete Examples}
+The VQA v2 v4 image-question model scores 62.56\% on 3,320 yes/no questions, 32.46\% on 1,257 number questions, and 27.53\% on 4,392 other questions in the unfiltered development set. Thus the aggregate result hides substantial difficulty with counting and open attribute/object answers. On GQA, frozen fusion scores \GQAQueryAcc\% for query, \GQAVerifyAcc\% for verify, \GQALogicalAcc\% for logical, \GQAChooseAcc\% for choose, and \GQACompareAcc\% for compare questions. GQA's structural types have different base rates and semantic targets, so these values are within-GQA diagnostics, not direct translations of VQA's answer-type groups.
+
+Figures~\ref{fig:cases-help} and~\ref{fig:cases-hurt} include four screenshots of the actual static three-way VQA HTML demonstration. Each card shows one genuine development image, the same question, the reference short answer, and the three calibrated model predictions. The first pair illustrates cases where the image corrects the text-only answer. The second pair deliberately shows cases where text-only is correct and image fusion is not. Selection is qualitative and should not be confused with a random accuracy sample; the quantitative tables use all development questions. Figure~\ref{fig:cases-hurt} also visualizes the paired, image-clustered intervals for the two datasets.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[height=3.95in]{figures/three_way_case_00.png}\hspace{0.35in}
+\includegraphics[height=3.95in]{figures/three_way_case_07.png}
+\caption{Two real VQA v2 development examples from \texttt{demo/three\_way.html} where a visual input helps the frozen-fusion model. The screenshots show all three answers and calibrated confidence values.}
+\label{fig:cases-help}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[height=3.95in]{figures/three_way_case_18.png}\hspace{0.35in}
+\includegraphics[height=3.95in]{figures/three_way_case_19.png}
+\par\vspace{0.14in}
+\includegraphics[width=0.78\textwidth]{figures/image_gains.png}
+\caption{Top: two real VQA v2 development examples where text-only is correct and image fusion fails. Bottom: frozen image plus text minus text-only exact match within each dataset, with 95\% intervals from paired image bootstrap. The GQA and VQA vocabularies differ.}
+\label{fig:cases-hurt}
+\end{figure*}
+
+\section{Computational Cost}
+\begin{table*}[t]
+\centering
+\caption{Architecture cost on NVIDIA GeForce RTX 4060 Laptop GPU (batch 1, 224$\times$224 image, 77 text tokens). Latency is the median of 30 synchronized forward passes after five warmups; maximum CUDA allocated memory includes resident model and inputs. MACs count convolution, linear layers, and attention matrix products only. FLOPs are approximately twice MACs.}
+\label{tab:cost}
+\footnotesize
+\begin{tabular}{lrrrrrr}
+\toprule
+Group & Total (M) & Trainable (M) & Trainable (\%) & MACs (G) & Median (ms) & Peak (MiB)\\
+\midrule
+% BEGIN GENERATED COST ROWS
+Text only & 152.839 & 1.562 & 1.02 & 2.981 & 16.74 & 601.5\\
+Frozen image + text & 152.839 & 1.562 & 1.02 & 7.390 & 33.46 & 608.9\\
+Last visual block tuned & 152.839 & 9.045 & 5.92 & 7.390 & 28.72 & 608.9\\
+% END GENERATED COST ROWS
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The full CLIP model contains 151,277,313 parameters: 87,849,216 in the visual encoder and 63,428,097 in the text encoder plus its logit-scale parameter. Adding the 1,562,088-parameter head yields 152,839,401 resident parameters. Table~\ref{tab:cost} counts the shared resident model for all three groups; the text-only forward actively uses 64,990,185 of those parameters because it skips the visual encoder. The last visual transformer block, post-layer normalization, and projection add 7,482,624 trainable parameters in the fine-tuning condition, for 9,044,712 trainable parameters overall. Text-only execution reduces analytic cost to 2.981 billion MACs from 7.390 billion. Approximate FLOPs are 5.963 and 14.780 billion, respectively, under the conventional two-FLOPs-per-MAC conversion. All reported analytic counts exclude LayerNorm, nonlinearities, preprocessing, disk I/O, and other elementwise operations.
+
+Frozen fusion and visual-tail fine-tuning have the same inference graph and therefore the same analytic MACs and allocated peak memory in this benchmark. Their measured single-image medians differ (33.46 versus 28.72 ms), which should be interpreted as runtime measurement variation rather than a computational speedup caused by training extra parameters. The benchmark uses the released pretrained CLIP weights and a randomly initialized head, because the operation graph and tensor shapes determine these cost measures; it does not measure accuracy. Image decoding, resizing, tokenization, and host-to-device transfer are completed before timing. End-to-end application latency would be higher.
+
+\section{Discussion and Limitations}
+The matched-size design makes the number of training images and questions nearly identical across VQA v2 v4 and GQA, and both runs use the same frozen CLIP architecture and optimization schedule. Nevertheless, the answer vocabularies are learned separately, the in-vocabulary development coverages differ (90.1\% versus 98.4\%), and GQA questions are structured differently. The primary defensible cross-dataset comparison is therefore the within-dataset effect of visual input. GQA's cap of 12 training questions per image also changes its natural question distribution; it is a deliberate cost control, not the full GQA benchmark protocol.
+
+This work uses a closed answer set. The model cannot produce an answer absent from the 1,000-class vocabulary and may be overconfident on unfamiliar images, questions, or out-of-vocabulary answers. Temperature calibration uses 200 development images and does not establish universal probability calibration. We used one sampling seed and one optimizer configuration per condition; image-level bootstrap describes sampling uncertainty on a fixed model and image split, not run-to-run training variance. The qualitative HTML cards are intentionally selected examples. The internal VQA v2 and GQA 800-image test subsets were evaluated once only after all model choices were fixed. Their labels were never used for tuning, and future model variants should be developed on the development sets rather than selected on these now-reported test results.
+
+Further work could keep the current development partitions fixed while increasing training images, testing question-conditioned pooling over visual patch tokens, and studying the still-weak count and relational categories. Such changes should be compared with the same text-only and frozen-fusion controls and should retain both filtered and unfiltered accuracy. If official benchmark scores are desired, predictions must be submitted through each dataset's official evaluation protocol; internal development exact match is not a substitute.
+
+\section{Conclusion}
+An auditable, frozen-CLIP answer classifier benefits from both additional supervised image-question examples and actual image input on VQA v2. On the 4,000-image VQA v2 subset, fusion reaches 45.70\% in-vocabulary development exact match, 7.89 points above a text-only control. A nearly equal-sized GQA balanced subset provides an independent within-dataset image ablation, whose development gain is \GQAGain{} points. The one-time 800-image held-out evaluations retain image gains of 6.45 points on VQA v2 and 5.91 on GQA. Unfreezing the last visual block did not outperform frozen fusion under the aligned 10-epoch VQA setting, while increasing trainable parameters from 1.56 to 9.04 million. The reported cost and error analyses show why model size, data coverage, and visual grounding must be considered together when judging a small closed-set VQA system.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
