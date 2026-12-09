@@ -15,6 +15,8 @@ results/scale4000_head.pt
 results/gqa_features_*.pt
 results/gqa_head.pt
 results/gqa_text_head.pt
+results/patch_attention/*.pt
+results/patch_attention/pdf_preview/
 results/scale4000_text_head.pt
 results/gqa_run*.log
 results/gqa_run*.err

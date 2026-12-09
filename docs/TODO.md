@@ -2,6 +2,14 @@
 
 2026-12-08：原有五项待办均已完成。详细实验结果见 [GQA 对比报告](gqa_comparison.md) 与 [IEEE 论文 PDF](../output/pdf/main.pdf)。
 
+## v6 对照实验完成状态
+
+- [x] 四组 × 三种子从头训练；冻结 CLIP 和固定分类头训练预算。
+- [x] 新冻结 700 图评价集；保存所有 6,598 题的逐题预测和完整指标。
+- [x] 图片配对 bootstrap、按题型分析、独立结果复核。
+- [x] 已执行 ipynb、HTML 前端、7 页论文 PDF 和源码分别归档。
+- [ ] 正式提交前将论文首页的作者、单位和邮箱占位信息换成实际资料。
+
 ## 1. Params 总表
 
 - [x] 统计 CLIP 图像编码器、文本编码器和分类头参数：87,849,216 + 63,428,097 + 1,562,088 = 152,839,401。
@@ -28,7 +36,7 @@
 
 ## 5. 英文 IEEE 论文
 
-- [x] 使用 IEEEtran conference LaTeX 模板；PDF 为 **6 页**，满足课程要求的 6–9 页。
+- [x] 使用 IEEEtran conference LaTeX 模板；当前 PDF 为 **7 页**，满足课程要求的 6–9 页。
 - [x] 包含 Introduction、Related Work、Datasets and Evaluation Protocol、Model and Training、Experimental Results、Computational Cost、Discussion and Limitations、Conclusion。
 - [x] 使用 `docs/related_work.md` 的参考文献，并补入 GQA 与 Visual Genome 的 BibTeX。
 - [x] 编译、逐页渲染并检查 PDF：`paper/main.tex` → `output/pdf/main.pdf`。

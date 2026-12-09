@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VQA v2 · 问题引导图像块注意力对照实验</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#182840;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}a{color:#17628e}header{background:linear-gradient(125deg,#143154,#0c6775);color:#fff}
+    .wrap{max-width:1190px;margin:auto;padding:32px 23px 65px}header .wrap{padding-top:50px;padding-bottom:45px}
+    .eyebrow{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:#bbe7e9;font-weight:750}
+    h1{font-size:clamp(30px,4vw,47px);line-height:1.12;margin:10px 0 13px}h2{margin:38px 0 16px;font-size:24px}
+    header p{color:#ddf1f2;line-height:1.7;max-width:850px}.nav{margin-top:18px}.nav a{color:#e8fcff;margin-right:20px}
+    .intro,.footnote{font-size:14px;line-height:1.7;color:#53657a}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .panel,.box,.qa{background:white;border:1px solid #dfe6ef;border-radius:15px;box-shadow:0 4px 20px #1c35430c}
+    .panel{padding:19px}.panel h3{margin:0 0 7px;font-size:18px}.panel .primary{font-size:30px;font-weight:780;margin:9px 0 2px}
+    .panel .secondary{font-size:13px;color:#53657a}.panel .range{font-size:12px;color:#63758a;margin-top:12px}
+    .panel.attention{border:2px solid #e0774b;background:#fffaf6}.panel .tag{font-size:11px;color:#526980}
+    .differences{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-top:18px}
+    .box{padding:21px}.box strong{font-size:23px}.box p{font-size:13px;line-height:1.6;color:#5b6d82;margin:8px 0 0}
+    .comparison{border-left:5px solid #0d8091}.comparison:nth-child(2){border-color:#dd7148}
+    table{border-collapse:collapse;width:100%;background:white;border:1px solid #dfe6ef;border-radius:12px;overflow:hidden}
+    th,td{text-align:left;padding:12px;border-bottom:1px solid #e5eaf1}th{background:#eaf0f6}td.best{font-weight:750}
+    .plots{display:grid;grid-template-columns:1fr 1fr;gap:15px}.plots img{display:block;width:100%;background:white;border:1px solid #dfe6ef;border-radius:12px}
+    .controls{display:flex;align-items:center;gap:12px;margin:15px 0}select{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #aebdc9;background:white}
+    .pair{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.qa{display:grid;grid-template-columns:224px 1fr;gap:17px;padding:16px}
+    .picture{position:relative;width:224px;height:224px;overflow:hidden;border-radius:9px;background:#dfe7ec}
+    .picture img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+    .heat{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);pointer-events:none}
+    .heat div{border:1px solid #ffffff50}.qid{font-size:12px;color:#687a8e}.question{font-size:17px;font-weight:750;margin:8px 0}
+    .truth{font-size:13px;color:#53657a;margin:0 0 10px}.prediction{display:grid;grid-template-columns:95px 1fr 38px;gap:5px;border-top:1px solid #e9edf2;padding:6px 0;font-size:12px}
+    .prediction b{font-size:13px}.prediction em{font-style:normal;text-align:right}.right{color:#16805d}.wrong{color:#b44242}
+    .muted{color:#66778a}.small{font-size:12px}.links a{margin-right:17px}
+    @media(max-width:1020px){.cards{grid-template-columns:repeat(2,1fr)}.pair{grid-template-columns:1fr}}
+    @media(max-width:650px){.cards,.differences,.plots{grid-template-columns:1fr}.qa{grid-template-columns:1fr}.picture{width:100%;max-width:320px;aspect-ratio:1;height:auto}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">VQA v2 · controlled experiment · v6</div>
+  <h1>问题真的能帮助模型看对图像块吗？</h1>
+  <p>冻结 CLIP ViT-B/32，把一张图片分成 7×7 个块。四组模型在同样的训练数据与预算下，比较全局特征、均匀汇聚、真实问题注意力和无关问题注意力。</p>
+  <div class="nav"><a href="dataset_comparison.html">VQA / GQA 对比</a><a href="three_way.html">冻结与微调对比</a><a href="../notebooks/v6-42065-4-patch-attention.ipynb">执行 Notebook</a></div>
+</div></header>
+<main class="wrap">
+  <p class="intro" id="cohort"></p>
+  <h2>新评价图片上的三种子平均成绩</h2>
+  <section class="cards" id="scores" aria-label="四组模型成绩"></section>
+  <section class="differences" id="differences" aria-label="配对比较"></section>
+  <p class="footnote">主指标是全部题目的 VQA-style：按每题 10 个人工答案给予部分得分。次指标是多数答案属于 Top-1,000 词表时的 Exact Match。区间以图片为单位配对重采样；三个种子固定，不将训练随机性纳入区间。此处是官方 COCO val2014 的内部子集，不是官方 EvalAI test-dev 成绩。</p>
+  <h2>不同答案类型</h2><table id="types"><thead><tr><th>类型</th><th>题数</th><th>全局</th><th>均匀</th><th>真实问题</th><th>无关问题</th></tr></thead><tbody></tbody></table>
+  <p class="footnote">类型表是全部题目的 VQA-style。数量题没有一致改善；不应由总分推断每一类题都受益。</p>
+  <h2>训练过程与类别结果</h2><section class="plots">
+    <img src="../results/patch_attention/training_curves.png" alt="四组模型在三个种子上的平均训练曲线">
+    <img src="../results/patch_attention/by_answer_type.png" alt="四组模型按答案类型的平均 VQA-style">
+  </section>
+  <h2>同一图片，不同问题</h2>
+  <p class="intro">以下示例按同一图片的注意力权重差异挑选，仅用于观察模型行为，不代表随机抽样成绩。红色网格表示模型内部权重；它没有接受物体框监督，不能当作定位正确性的证据。图像从 COCO 官方站点加载，浏览时需要网络。</p>
+  <div class="controls"><label for="image-choice">选择图片</label><select id="image-choice"></select><span class="small muted" id="pair-distance"></span></div>
+  <section class="pair" id="gallery" aria-live="polite"></section>
+  <p class="footnote links"><a href="../experiments/patch_attention/README.md">完整实验协议</a><a href="../docs/experiments/patch_attention.md">结果解读</a><a href="../results/patch_attention/summary.json">原始数值</a></p>
+</main>
+<script>
+  const DATA = __DATA__;
+  const names={global:'整图全局',uniform:'均匀图像块',attention:'真实问题注意力',shuffled:'无关问题注意力'};
+  const pct=value=>(value*100).toFixed(2)+'%';
+  const points=value=>(value*100>=0?'+':'')+(value*100).toFixed(2)+' 点';
+  const el=(tag,text,cls)=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node};
+  const s=DATA.summary;
+  document.getElementById('cohort').textContent=`训练 ${s.train_images.toLocaleString()} 图 / ${s.train_questions.toLocaleString()} 题；开发集 600 图选轮次、200 图校准置信度；全新固定评价集 ${s.fresh_evaluation_images} 图 / ${s.fresh_evaluation_all_questions.toLocaleString()} 题（其中 ${s.fresh_evaluation_in_vocabulary_questions.toLocaleString()} 题的多数答案在词表内）。训练种子：${s.training_seeds.join('、')}。`;
+  for(const mode of s.modes){
+    const card=el('article','',mode==='attention'?'panel attention':'panel');
+    card.append(el('h3',names[mode]),el('span',`${s.trainable_parameters[mode].toLocaleString()} 个可训练参数`,'tag'));
+    card.append(el('div',pct(s.mean_fresh_scores[mode].all_vqa_style),'primary'));
+    card.append(el('div',`词表内 Exact Match ${pct(s.mean_fresh_scores[mode].filtered_exact_match)}`,'secondary'));
+    const values=s.training_seeds.map(seed=>s.per_seed_fresh_scores[seed][mode].all_vqa_style);
+    card.append(el('div',`单种子范围 ${pct(Math.min(...values))}–${pct(Math.max(...values))}`,'range'));
+    document.getElementById('scores').append(card);
+  }
+  for(const [key,title] of [['attention_minus_uniform','真实问题 vs 均匀图像块'],['attention_minus_shuffled','真实问题 vs 无关问题']]){
+    const stat=s.paired_comparisons[key].all_vqa_style;
+    const panel=el('article','','box comparison');
+    panel.append(el('div',title,'small muted'),el('strong',points(stat.difference)));
+    panel.append(el('p',`按图片配对的 95% 区间 [${points(stat.ci95[0])}, ${points(stat.ci95[1])}]。${stat.images} 张图片、${stat.questions.toLocaleString()} 道题。`));
+    document.getElementById('differences').append(panel);
+  }
+  const typeNames={'yes/no':'是 / 否','number':'数量','other':'其他'};
+  for(const [kind,values] of Object.entries(s.fresh_by_answer_type)){
+    const tr=document.createElement('tr');
+    tr.append(el('td',typeNames[kind]||kind),el('td',values.global.questions.toLocaleString()));
+    const best=Math.max(...s.modes.map(mode=>values[mode].all_vqa_style));
+    for(const mode of s.modes){
+      const cell=el('td',pct(values[mode].all_vqa_style));
+      if(values[mode].all_vqa_style===best)cell.classList.add('best');
+      tr.append(cell);
+    }
+    document.querySelector('#types tbody').append(tr);
+  }
+  const grouped=new Map();
+  for(const sample of DATA.examples){
+    if(!grouped.has(sample.image_id))grouped.set(sample.image_id,[]);
+    grouped.get(sample.image_id).push(sample);
+  }
+  const select=document.getElementById('image-choice');
+  for(const imageId of grouped.keys()){
+    const option=document.createElement('option');option.value=String(imageId);option.textContent=`COCO 图像 ${imageId}`;select.append(option);
+  }
+  function render(){
+    const examples=grouped.get(Number(select.value))||[];
+    const gallery=document.getElementById('gallery');gallery.replaceChildren();
+    if(examples.length>=2){const a=examples[0].attention_weights,b=examples[1].attention_weights;
+      const l1=a.reduce((total,x,i)=>total+Math.abs(x-b[i]),0);
+      document.getElementById('pair-distance').textContent=`两题权重 L1 距离 ${l1.toFixed(2)}`;
+    }
+    for(const sample of examples){
+      const card=el('article','','qa');
+      const picture=el('div','','picture');
+      const img=document.createElement('img');img.src=sample.image_url;img.alt=`COCO 图像 ${sample.image_id}`;
+      picture.append(img);
+      const heat=el('div','','heat');
+      const peak=Math.max(...sample.attention_weights);
+      for(const weight of sample.attention_weights){const square=el('div','');square.style.backgroundColor=`rgba(255,75,45,${(0.07+0.75*weight/peak).toFixed(3)})`;heat.append(square)}
+      picture.append(heat);
+      const info=document.createElement('div');
+      info.append(el('span',`问题 ${sample.question_id} · ${sample.answer_type}`,'qid'));
+      info.append(el('p',sample.question,'question'));
+      info.append(el('p',`多数短答案：${sample.answer}`,'truth'));
+      for(const mode of s.modes){
+        const prediction=sample.models[mode],line=el('div','','prediction');
+        line.append(el('span',names[mode]),el('b',`${prediction.answer} · ${pct(prediction.confidence)}`),
+                    el('em',prediction.exact_match?'正确':'错误',prediction.exact_match?'right':'wrong'));
+        info.append(line);
+      }
+      card.append(picture,info);gallery.append(card);
+    }
+  }
+  select.addEventListener('change',render);render();
+</script>
+</body>
+</html>

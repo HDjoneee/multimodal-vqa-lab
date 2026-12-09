@@ -29,6 +29,13 @@ IMAGES = ("data_distribution.png", "training_curves.png",
           "three_way_training_curves.png", "three_way_by_type.png")
 
 
+def image_paths() -> list[Path]:
+    if SOURCE.parent.name == "patch_attention":
+        return [ROOT / "results" / "patch_attention" / name
+                for name in ("training_curves.png", "by_answer_type.png")]
+    return [ROOT / "results" / name for name in IMAGES]
+
+
 def parse_cells(source: str) -> list[dict]:
     cells = []
     kind = None
@@ -70,10 +77,9 @@ def attach_images(notebook: dict) -> None:
             continue
         if any(output.get("output_type") == "display_data" for output in cell["outputs"]):
             continue
-        for filename in IMAGES:
-            if f'"{filename}"' not in cell["source"]:
+        for image_path in image_paths():
+            if f'"{image_path.name}"' not in cell["source"]:
                 continue
-            image_path = ROOT / "results" / filename
             if image_path.is_file():
                 encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
                 cell["outputs"].append({"output_type": "display_data", "metadata": {},
@@ -140,9 +146,8 @@ def execute(notebook: dict) -> None:
         if err.getvalue():
             cell["outputs"].append({"output_type": "stream", "name": "stderr",
                                     "text": err.getvalue()})
-        for filename in IMAGES:
-            if f'"{filename}"' in cell["source"]:
-                image_path = ROOT / "results" / filename
+        for image_path in image_paths():
+            if f'"{image_path.name}"' in cell["source"]:
                 if image_path.is_file():
                     encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
                     cell["outputs"].append({"output_type": "display_data", "metadata": {},

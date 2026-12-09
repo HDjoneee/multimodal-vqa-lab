@@ -1,8 +1,33 @@
-# VQA v2 与 GQA 图文视觉问答课程实验
+# VQA v2 / GQA 图文视觉问答课程项目
 
-当前版本新增 **v5 GQA balanced 小子集对比**：GQA 训练 4,000 张图、42,106 道问答；VQA v2 v4 训练 4,000 张图、42,065 道问答。冻结 CLIP 图文模型的词表内开发集 Exact Match 分别为 **42.13%** 和 **45.70%**，相对各自纯文本基线提高 **7.09** 和 **7.89** 个百分点。由于两个数据集分别建立答案词表，不能用绝对准确率判断数据集难度。阅读 [实验方法与结果](docs/gqa_comparison.md)、[已运行的 GQA Notebook](notebooks/v5-42106-2-gqa.ipynb)、[HTML 对比展示](demo/dataset_comparison.html)与 [6 页 IEEE 论文 PDF](output/pdf/main.pdf)。v4 和此前三组对齐实验继续保留，详见 [Notebook 索引](notebooks/README.md)。
+当前版本是 **v6：VQA v2 问题引导的图像块注意力对照实验**。冻结 CLIP ViT-B/32，在相同 4,000 张训练图、42,065 道训练题、Top-1,000 答案词表上，从头训练四组分类头，各运行三个随机种子。新的 700 张图、6,598 道题仅用于固定方案后的最终评价。全题 VQA-style 三种子均值：全图 47.85%、均匀图像块 47.85%、真实问题注意力 **48.37%**、无关问题注意力 47.87%。真实问题注意力相对均匀图像块提高 **0.52 个百分点**，按图片配对 bootstrap 的 95% 区间为 **+0.01 至 +1.04 点**；相对相同参数量的无关问题控制组提高 0.49 点，但区间跨 0。结论应按这一限制解读。
 
-Notebook 按 `v<阶段>-<训练 QA 数>-<对照组数>-<实验类型>.ipynb` 命名，各阶段的规模与成绩对照见 [notebooks/README.md](notebooks/README.md)。原始数据、模型权重和图片存放在本地。
+从这里阅读和提交：
+
+| 内容 | 入口 |
+| --- | --- |
+| 方法、控制变量与结果解释 | [v6 实验报告](docs/experiments/patch_attention.md) |
+| 实验源代码与冻结评价图片清单 | [experiments/patch_attention/](experiments/patch_attention/README.md) |
+| 已执行的实验过程 | [v6 Notebook](notebooks/v6-42065-4-patch-attention.ipynb) |
+| 指标、逐题预测和图表 | [results/patch_attention/](results/patch_attention/summary.json) |
+| 交互展示：同图不同题、注意力热图、答案与置信度 | [HTML 前端](demo/patch_attention.html) |
+| 英文 IEEE 论文 | [LaTeX 源码](paper/main.tex) · [7 页 PDF](output/pdf/main.pdf) |
+| 全部历史实验和文档 | [文档索引](docs/README.md) · [Notebook 索引](notebooks/README.md) |
+
+## 目录分工
+
+| 目录 | 内容 |
+| --- | --- |
+| `experiments/` | v6 实验源代码、固定方案、留出图片清单、结果复核 |
+| `notebooks/` | 实际执行过的 ipynb 实验过程 |
+| `demo/` | HTML 前端、模板与导出程序 |
+| `paper/`、`output/pdf/` | 论文 LaTeX 源码与提交用 PDF |
+| `results/` | 指标 JSON、逐题预测 ID、图表；大型特征与权重只留本地 |
+| `docs/` | 方法说明、历史记录、待办、参考文献 |
+| `scripts/` | v1–v5 通用数据处理与 Notebook 构建工具 |
+| `data/`、`vendor/` | 下载的数据、图像与第三方模型实现，本地存放 |
+
+以下保留 v5 及更早阶段的历史说明。不同版本的数据子集、词表和评价指标不同，分数不能直接当作模型架构优劣对比。
 
 ## v5：GQA 对比与最终展示
 
@@ -23,17 +48,6 @@ GQA 问题和答案来自 [官方 balanced train/val](https://cs.stanford.edu/pe
 最终评价流程和配对检验结果见 [已执行 Notebook](notebooks/v5-2datasets-final-evaluation.ipynb)、[VQA 测试 JSON](results/vqa_final_test_summary.json)、[GQA 测试 JSON](results/gqa_final_test_summary.json)；完整复现步骤见 [GQA 对比报告](docs/gqa_comparison.md)。
 
 课程待办中的参数量、MACs、RTX 4060 推理延时和显存见 [成本 JSON](results/cost_table.json)及论文 Table IV；三组模型的 [37.48 秒演示录屏](demo/three_way_walkthrough.webm)与四张论文截图来自 [原 HTML 演示](demo/three_way.html)。论文 LaTeX 源码位于 [paper/main.tex](paper/main.tex)，提交前需把首页作者占位信息换成实际姓名、单位和邮箱。
-
-## 目录结构
-
-| 目录 | 内容 |
-| --- | --- |
-| `scripts/` | 数据下载和预处理、实验源码、Notebook 与演示生成脚本、数据自检与显著性检验 |
-| `notebooks/` | 各数据规模的实验 Notebook，命名见该目录 README |
-| `demo/` | HTML 演示和模板 |
-| `results/` | 预测、指标和图表 |
-| `docs/` | [实验日志](docs/log.md)、[参考文献清单与 BibTeX](docs/related_work.md)、[待办事项](docs/TODO.md) |
-| `data/`、`vendor/` | 本地数据、模型权重与第三方实现，按需生成 |
 
 ## 数据与模型
 

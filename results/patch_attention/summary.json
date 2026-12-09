@@ -1,0 +1,534 @@
+{
+  "task": "VQA v2 question-guided CLIP patch pooling, controlled four-arm three-seed study",
+  "source": "Official VQA v2 train/val annotations and COCO 2014 images",
+  "train_manifest_sha256": "075ec89a2b4a44972e09c39dc14a9cbc4a717db5409723bbc150eae2c3da1e38",
+  "development_manifest_sha256": "cb7c523f9ee3843a41a503a09e1115699643f2df82fd2c3a67505d91b92f9b91",
+  "fresh_holdout_manifest_sha256": "d53aaf99ca7a840a40aacfe70b8a136747cd46f4a521e51bec973201b5e4eb24",
+  "clip_weight_sha256": "40d365715913c9da98579312b702a82c18be219cc2a73407c4526f58eba950af",
+  "training_seeds": [
+    42,
+    43,
+    44
+  ],
+  "modes": [
+    "global",
+    "uniform",
+    "attention",
+    "shuffled"
+  ],
+  "epochs": 16,
+  "batch_size": 256,
+  "learning_rate": 0.0008,
+  "weight_decay": 0.01,
+  "patch_mix": 0.2,
+  "attention_width": 128,
+  "train_images": 4000,
+  "train_questions": 42065,
+  "selection_images": 600,
+  "selection_questions": 6128,
+  "calibration_images": 200,
+  "calibration_questions": 1955,
+  "fresh_evaluation_images": 700,
+  "fresh_evaluation_all_questions": 6598,
+  "fresh_evaluation_in_vocabulary_questions": 5863,
+  "trainable_parameters": {
+    "global": 1562088,
+    "uniform": 1562088,
+    "attention": 1693160,
+    "shuffled": 1693160
+  },
+  "selected_epochs": {
+    "42": {
+      "global": 8,
+      "uniform": 8,
+      "attention": 14,
+      "shuffled": 8
+    },
+    "43": {
+      "global": 8,
+      "uniform": 8,
+      "attention": 16,
+      "shuffled": 8
+    },
+    "44": {
+      "global": 11,
+      "uniform": 7,
+      "attention": 13,
+      "shuffled": 7
+    }
+  },
+  "development_metrics": {
+    "42": {
+      "global": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.46263054830287204,
+          "vqa_style": 0.548041775456919
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.45268542199488493,
+          "vqa_style": 0.5379028132992327
+        }
+      },
+      "uniform": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.46507832898172324,
+          "vqa_style": 0.5476011749347258
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.44501278772378516,
+          "vqa_style": 0.5354987212276214
+        }
+      },
+      "attention": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.4652415143603133,
+          "vqa_style": 0.5473727154046998
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.45012787723785164,
+          "vqa_style": 0.5412276214833759
+        }
+      },
+      "shuffled": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.464588772845953,
+          "vqa_style": 0.5477154046997389
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.45524296675191817,
+          "vqa_style": 0.5391815856777493
+        }
+      }
+    },
+    "43": {
+      "global": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.45969321148825065,
+          "vqa_style": 0.5440110966057441
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.4332480818414322,
+          "vqa_style": 0.5241943734015345
+        }
+      },
+      "uniform": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.46426240208877284,
+          "vqa_style": 0.5488087467362923
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.429156010230179,
+          "vqa_style": 0.5215856777493606
+        }
+      },
+      "attention": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.46263054830287204,
+          "vqa_style": 0.5456919060052219
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.44808184143222507,
+          "vqa_style": 0.5372890025575447
+        }
+      },
+      "shuffled": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.4572454308093995,
+          "vqa_style": 0.5424934725848564
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.4368286445012788,
+          "vqa_style": 0.5266496163682864
+        }
+      }
+    },
+    "44": {
+      "global": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.4621409921671018,
+          "vqa_style": 0.5464751958224543
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.44296675191815854,
+          "vqa_style": 0.529923273657289
+        }
+      },
+      "uniform": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.4663838120104439,
+          "vqa_style": 0.5496573107049608
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.43887468030690535,
+          "vqa_style": 0.5265473145780052
+        }
+      },
+      "attention": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.4585509138381201,
+          "vqa_style": 0.5403394255874673
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.45268542199488493,
+          "vqa_style": 0.5419437340153452
+        }
+      },
+      "shuffled": {
+        "selection": {
+          "questions": 6128,
+          "exact_match": 0.4608355091383812,
+          "vqa_style": 0.5456755874673629
+        },
+        "calibration": {
+          "questions": 1955,
+          "exact_match": 0.440920716112532,
+          "vqa_style": 0.5290537084398976
+        }
+      }
+    }
+  },
+  "temperatures": {
+    "42": {
+      "global": 1.189037561416626,
+      "uniform": 1.155433177947998,
+      "attention": 1.4843765497207642,
+      "shuffled": 1.1686656475067139
+    },
+    "43": {
+      "global": 1.1902949810028076,
+      "uniform": 1.1638585329055786,
+      "attention": 1.512151837348938,
+      "shuffled": 1.1666368246078491
+    },
+    "44": {
+      "global": 1.302709937095642,
+      "uniform": 1.1250851154327393,
+      "attention": 1.4073082208633423,
+      "shuffled": 1.122210144996643
+    }
+  },
+  "per_seed_fresh_scores": {
+    "42": {
+      "global": {
+        "all_vqa_style": 0.4804183085783571,
+        "all_exact_match": 0.3899666565625947,
+        "filtered_exact_match": 0.4388538290977315,
+        "filtered_vqa_style": 0.5330547501279209
+      },
+      "uniform": {
+        "all_vqa_style": 0.48146408002424973,
+        "all_exact_match": 0.39330100030312215,
+        "filtered_exact_match": 0.44260617431349136,
+        "filtered_vqa_style": 0.534026948661095
+      },
+      "attention": {
+        "all_vqa_style": 0.4861321612609882,
+        "all_exact_match": 0.3983025159139133,
+        "filtered_exact_match": 0.4482346921371312,
+        "filtered_vqa_style": 0.539501961453181
+      },
+      "shuffled": {
+        "all_vqa_style": 0.48011518642012735,
+        "all_exact_match": 0.38981509548347987,
+        "filtered_exact_match": 0.43868326795156065,
+        "filtered_vqa_style": 0.5326112911478765
+      }
+    },
+    "43": {
+      "global": {
+        "all_vqa_style": 0.47385571385268266,
+        "all_exact_match": 0.38693543498029703,
+        "filtered_exact_match": 0.4354426061743135,
+        "filtered_vqa_style": 0.5260446870202967
+      },
+      "uniform": {
+        "all_vqa_style": 0.4771749014852985,
+        "all_exact_match": 0.3890572900879054,
+        "filtered_exact_match": 0.4378304622207061,
+        "filtered_vqa_style": 0.5295753027460344
+      },
+      "attention": {
+        "all_vqa_style": 0.48279781752046075,
+        "all_exact_match": 0.3954228554107305,
+        "filtered_exact_match": 0.444994030359884,
+        "filtered_vqa_style": 0.5355790550912501
+      },
+      "shuffled": {
+        "all_vqa_style": 0.47916035162170356,
+        "all_exact_match": 0.3920885116702031,
+        "filtered_exact_match": 0.44124168514412415,
+        "filtered_vqa_style": 0.5317073170731708
+      }
+    },
+    "44": {
+      "global": {
+        "all_vqa_style": 0.48113064565019703,
+        "all_exact_match": 0.3954228554107305,
+        "filtered_exact_match": 0.444994030359884,
+        "filtered_vqa_style": 0.5341292853487976
+      },
+      "uniform": {
+        "all_vqa_style": 0.47685662321915734,
+        "all_exact_match": 0.3876932403758715,
+        "filtered_exact_match": 0.436295411905168,
+        "filtered_vqa_style": 0.5292512365683097
+      },
+      "attention": {
+        "all_vqa_style": 0.48202485601697487,
+        "all_exact_match": 0.3966353440436496,
+        "filtered_exact_match": 0.44635851952925126,
+        "filtered_vqa_style": 0.5347774177042469
+      },
+      "shuffled": {
+        "all_vqa_style": 0.47687177932706876,
+        "all_exact_match": 0.38723855713852684,
+        "filtered_exact_match": 0.4357837284666553,
+        "filtered_vqa_style": 0.5290465631929047
+      }
+    }
+  },
+  "mean_fresh_scores": {
+    "global": {
+      "all_vqa_style": 0.4784682226937456,
+      "all_exact_match": 0.3907749823178741,
+      "filtered_exact_match": 0.4397634885439764,
+      "filtered_vqa_style": 0.5310762408323384
+    },
+    "uniform": {
+      "all_vqa_style": 0.47849853490956856,
+      "all_exact_match": 0.39001717692229965,
+      "filtered_exact_match": 0.4389106828131218,
+      "filtered_vqa_style": 0.5309511626584797
+    },
+    "attention": {
+      "all_vqa_style": 0.48365161159947456,
+      "all_exact_match": 0.3967869051227645,
+      "filtered_exact_match": 0.44652908067542213,
+      "filtered_vqa_style": 0.5366194780828928
+    },
+    "shuffled": {
+      "all_vqa_style": 0.47871577245629987,
+      "all_exact_match": 0.3897140547640699,
+      "filtered_exact_match": 0.43856956052078,
+      "filtered_vqa_style": 0.5311217238046506
+    }
+  },
+  "paired_comparisons": {
+    "uniform_minus_global": {
+      "all_vqa_style": {
+        "difference": 3.0312215822976553e-05,
+        "ci95": [
+          -0.0035325239017180957,
+          0.0036821038641137323
+        ],
+        "images": 700,
+        "questions": 6598,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "filtered_exact_match": {
+        "difference": -0.000852805730854511,
+        "ci95": [
+          -0.0051138990846364245,
+          0.0035874200158308375
+        ],
+        "images": 700,
+        "questions": 5863,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "per_seed_all_vqa_style_differences": {
+        "42": 0.0010457714458926293,
+        "43": 0.00331918763261585,
+        "44": -0.004274022431039692
+      }
+    },
+    "attention_minus_uniform": {
+      "all_vqa_style": {
+        "difference": 0.005153076689906032,
+        "ci95": [
+          0.00010139077805138159,
+          0.010386547954679677
+        ],
+        "images": 700,
+        "questions": 6598,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "filtered_exact_match": {
+        "difference": 0.0076183978623003,
+        "ci95": [
+          0.001406217306628335,
+          0.013860395023075199
+        ],
+        "images": 700,
+        "questions": 5863,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "per_seed_all_vqa_style_differences": {
+        "42": 0.004668081236738453,
+        "43": 0.00562291603516224,
+        "44": 0.005168232797817529
+      }
+    },
+    "attention_minus_shuffled": {
+      "all_vqa_style": {
+        "difference": 0.0049358391431746996,
+        "ci95": [
+          -0.0001990916365139272,
+          0.010106735553909424
+        ],
+        "images": 700,
+        "questions": 6598,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "filtered_exact_match": {
+        "difference": 0.007959520154642106,
+        "ci95": [
+          0.0018451961917116267,
+          0.014181985691937647
+        ],
+        "images": 700,
+        "questions": 5863,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "per_seed_all_vqa_style_differences": {
+        "42": 0.006016974840860834,
+        "43": 0.003637465898757186,
+        "44": 0.005153076689906111
+      }
+    },
+    "attention_minus_global": {
+      "all_vqa_style": {
+        "difference": 0.005183388905729008,
+        "ci95": [
+          0.00014681897203612857,
+          0.010377708088734262
+        ],
+        "images": 700,
+        "questions": 6598,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "filtered_exact_match": {
+        "difference": 0.00676559213144579,
+        "ci95": [
+          0.0008353845657746936,
+          0.012861041163224585
+        ],
+        "images": 700,
+        "questions": 5863,
+        "bootstrap_repeats": 10000,
+        "resampling_unit": "image"
+      },
+      "per_seed_all_vqa_style_differences": {
+        "42": 0.005713852682631082,
+        "43": 0.00894210366777809,
+        "44": 0.0008942103667778367
+      }
+    }
+  },
+  "fresh_by_answer_type": {
+    "yes/no": {
+      "global": {
+        "questions": 2506,
+        "all_vqa_style": 0.7286246342112264,
+        "all_exact_match": 0.6006916733173717
+      },
+      "uniform": {
+        "questions": 2506,
+        "all_vqa_style": 0.7303538175046554,
+        "all_exact_match": 0.601755786113328
+      },
+      "attention": {
+        "questions": 2506,
+        "all_vqa_style": 0.7251662676243682,
+        "all_exact_match": 0.6001596169193935
+      },
+      "shuffled": {
+        "questions": 2506,
+        "all_vqa_style": 0.729635541367385,
+        "all_exact_match": 0.6005586592178771
+      }
+    },
+    "number": {
+      "global": {
+        "questions": 940,
+        "all_vqa_style": 0.3517021276595745,
+        "all_exact_match": 0.2872340425531915
+      },
+      "uniform": {
+        "questions": 940,
+        "all_vqa_style": 0.35099290780141845,
+        "all_exact_match": 0.2854609929078014
+      },
+      "attention": {
+        "questions": 940,
+        "all_vqa_style": 0.3463475177304964,
+        "all_exact_match": 0.28085106382978725
+      },
+      "shuffled": {
+        "questions": 940,
+        "all_vqa_style": 0.35060283687943256,
+        "all_exact_match": 0.28297872340425534
+      }
+    },
+    "other": {
+      "global": {
+        "questions": 3152,
+        "all_vqa_style": 0.31738578680203045,
+        "all_exact_match": 0.25475888324873097
+      },
+      "uniform": {
+        "questions": 3152,
+        "all_vqa_style": 0.3162859560067682,
+        "all_exact_match": 0.2528553299492386
+      },
+      "attention": {
+        "questions": 3152,
+        "all_vqa_style": 0.3325824873096447,
+        "all_exact_match": 0.2696700507614213
+      },
+      "shuffled": {
+        "questions": 3152,
+        "all_vqa_style": 0.3174280879864636,
+        "all_exact_match": 0.25391285956006765
+      }
+    }
+  },
+  "evaluation_protocol": "Freeze 700 new image IDs before training; train four arms from identical per-seed head initializations and budgets; choose epochs on 600 old development images; fit temperature on another 200 development images; report all three seeds on fresh cohort without selecting a winner; paired bootstrap resamples images on seed-averaged question scores",
+  "primary_metric": "VQA-style ten-annotator agreement on all fresh-cohort questions",
+  "secondary_metric": "Exact Match on in-vocabulary fresh-cohort questions",
+  "oov_policy": "Training drops OOV majority answers; full-cohort Exact Match counts OOV as wrong; VQA-style permits partial credit if an in-vocabulary predicted answer agrees with some annotators",
+  "shuffled_attention_control": "Attention receives a fixed unrelated training question; classifier receives the true question; same parameter count as question-conditioned attention",
+  "statistical_limit": "Paired image-bootstrap intervals condition on the three fixed training seeds and sampled local-image cohort; they do not measure population or training-seed uncertainty",
+  "benchmark_limit": "Internal labeled COCO val2014 subset, not official EvalAI test-dev",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "python": "3.11.0rc2",
+  "torch": "2.9.0+cu128"
+}

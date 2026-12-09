@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VQA v2 · 问题引导图像块注意力对照实验</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#182840;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}a{color:#17628e}header{background:linear-gradient(125deg,#143154,#0c6775);color:#fff}
+    .wrap{max-width:1190px;margin:auto;padding:32px 23px 65px}header .wrap{padding-top:50px;padding-bottom:45px}
+    .eyebrow{font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:#bbe7e9;font-weight:750}
+    h1{font-size:clamp(30px,4vw,47px);line-height:1.12;margin:10px 0 13px}h2{margin:38px 0 16px;font-size:24px}
+    header p{color:#ddf1f2;line-height:1.7;max-width:850px}.nav{margin-top:18px}.nav a{color:#e8fcff;margin-right:20px}
+    .intro,.footnote{font-size:14px;line-height:1.7;color:#53657a}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .panel,.box,.qa{background:white;border:1px solid #dfe6ef;border-radius:15px;box-shadow:0 4px 20px #1c35430c}
+    .panel{padding:19px}.panel h3{margin:0 0 7px;font-size:18px}.panel .primary{font-size:30px;font-weight:780;margin:9px 0 2px}
+    .panel .secondary{font-size:13px;color:#53657a}.panel .range{font-size:12px;color:#63758a;margin-top:12px}
+    .panel.attention{border:2px solid #e0774b;background:#fffaf6}.panel .tag{font-size:11px;color:#526980}
+    .differences{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-top:18px}
+    .box{padding:21px}.box strong{font-size:23px}.box p{font-size:13px;line-height:1.6;color:#5b6d82;margin:8px 0 0}
+    .comparison{border-left:5px solid #0d8091}.comparison:nth-child(2){border-color:#dd7148}
+    table{border-collapse:collapse;width:100%;background:white;border:1px solid #dfe6ef;border-radius:12px;overflow:hidden}
+    th,td{text-align:left;padding:12px;border-bottom:1px solid #e5eaf1}th{background:#eaf0f6}td.best{font-weight:750}
+    .plots{display:grid;grid-template-columns:1fr 1fr;gap:15px}.plots img{display:block;width:100%;background:white;border:1px solid #dfe6ef;border-radius:12px}
+    .controls{display:flex;align-items:center;gap:12px;margin:15px 0}select{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #aebdc9;background:white}
+    .pair{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.qa{display:grid;grid-template-columns:224px 1fr;gap:17px;padding:16px}
+    .picture{position:relative;width:224px;height:224px;overflow:hidden;border-radius:9px;background:#dfe7ec}
+    .picture img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+    .heat{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);pointer-events:none}
+    .heat div{border:1px solid #ffffff50}.qid{font-size:12px;color:#687a8e}.question{font-size:17px;font-weight:750;margin:8px 0}
+    .truth{font-size:13px;color:#53657a;margin:0 0 10px}.prediction{display:grid;grid-template-columns:95px 1fr 38px;gap:5px;border-top:1px solid #e9edf2;padding:6px 0;font-size:12px}
+    .prediction b{font-size:13px}.prediction em{font-style:normal;text-align:right}.right{color:#16805d}.wrong{color:#b44242}
+    .muted{color:#66778a}.small{font-size:12px}.links a{margin-right:17px}
+    @media(max-width:1020px){.cards{grid-template-columns:repeat(2,1fr)}.pair{grid-template-columns:1fr}}
+    @media(max-width:650px){.cards,.differences,.plots{grid-template-columns:1fr}.qa{grid-template-columns:1fr}.picture{width:100%;max-width:320px;aspect-ratio:1;height:auto}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">VQA v2 · controlled experiment · v6</div>
+  <h1>问题真的能帮助模型看对图像块吗？</h1>
+  <p>冻结 CLIP ViT-B/32，把一张图片分成 7×7 个块。四组模型在同样的训练数据与预算下，比较全局特征、均匀汇聚、真实问题注意力和无关问题注意力。</p>
+  <div class="nav"><a href="dataset_comparison.html">VQA / GQA 对比</a><a href="three_way.html">冻结与微调对比</a><a href="../notebooks/v6-42065-4-patch-attention.ipynb">执行 Notebook</a></div>
+</div></header>
+<main class="wrap">
+  <p class="intro" id="cohort"></p>
+  <h2>新评价图片上的三种子平均成绩</h2>
+  <section class="cards" id="scores" aria-label="四组模型成绩"></section>
+  <section class="differences" id="differences" aria-label="配对比较"></section>
+  <p class="footnote">主指标是全部题目的 VQA-style：按每题 10 个人工答案给予部分得分。次指标是多数答案属于 Top-1,000 词表时的 Exact Match。区间以图片为单位配对重采样；三个种子固定，不将训练随机性纳入区间。此处是官方 COCO val2014 的内部子集，不是官方 EvalAI test-dev 成绩。</p>
+  <h2>不同答案类型</h2><table id="types"><thead><tr><th>类型</th><th>题数</th><th>全局</th><th>均匀</th><th>真实问题</th><th>无关问题</th></tr></thead><tbody></tbody></table>
+  <p class="footnote">类型表是全部题目的 VQA-style。数量题没有一致改善；不应由总分推断每一类题都受益。</p>
+  <h2>训练过程与类别结果</h2><section class="plots">
+    <img src="../results/patch_attention/training_curves.png" alt="四组模型在三个种子上的平均训练曲线">
+    <img src="../results/patch_attention/by_answer_type.png" alt="四组模型按答案类型的平均 VQA-style">
+  </section>
+  <h2>同一图片，不同问题</h2>
+  <p class="intro">以下示例按同一图片的注意力权重差异挑选，仅用于观察模型行为，不代表随机抽样成绩。红色网格表示模型内部权重；它没有接受物体框监督，不能当作定位正确性的证据。图像从 COCO 官方站点加载，浏览时需要网络。</p>
+  <div class="controls"><label for="image-choice">选择图片</label><select id="image-choice"></select><span class="small muted" id="pair-distance"></span></div>
+  <section class="pair" id="gallery" aria-live="polite"></section>
+  <p class="footnote links"><a href="../experiments/patch_attention/README.md">完整实验协议</a><a href="../docs/experiments/patch_attention.md">结果解读</a><a href="../results/patch_attention/summary.json">原始数值</a></p>
+</main>
+<script>
+  const DATA = {"summary":{"task":"VQA v2 question-guided CLIP patch pooling, controlled four-arm three-seed study","source":"Official VQA v2 train/val annotations and COCO 2014 images","train_manifest_sha256":"075ec89a2b4a44972e09c39dc14a9cbc4a717db5409723bbc150eae2c3da1e38","development_manifest_sha256":"cb7c523f9ee3843a41a503a09e1115699643f2df82fd2c3a67505d91b92f9b91","fresh_holdout_manifest_sha256":"d53aaf99ca7a840a40aacfe70b8a136747cd46f4a521e51bec973201b5e4eb24","clip_weight_sha256":"40d365715913c9da98579312b702a82c18be219cc2a73407c4526f58eba950af","training_seeds":[42,43,44],"modes":["global","uniform","attention","shuffled"],"epochs":16,"batch_size":256,"learning_rate":0.0008,"weight_decay":0.01,"patch_mix":0.2,"attention_width":128,"train_images":4000,"train_questions":42065,"selection_images":600,"selection_questions":6128,"calibration_images":200,"calibration_questions":1955,"fresh_evaluation_images":700,"fresh_evaluation_all_questions":6598,"fresh_evaluation_in_vocabulary_questions":5863,"trainable_parameters":{"global":1562088,"uniform":1562088,"attention":1693160,"shuffled":1693160},"selected_epochs":{"42":{"global":8,"uniform":8,"attention":14,"shuffled":8},"43":{"global":8,"uniform":8,"attention":16,"shuffled":8},"44":{"global":11,"uniform":7,"attention":13,"shuffled":7}},"development_metrics":{"42":{"global":{"selection":{"questions":6128,"exact_match":0.46263054830287204,"vqa_style":0.548041775456919},"calibration":{"questions":1955,"exact_match":0.45268542199488493,"vqa_style":0.5379028132992327}},"uniform":{"selection":{"questions":6128,"exact_match":0.46507832898172324,"vqa_style":0.5476011749347258},"calibration":{"questions":1955,"exact_match":0.44501278772378516,"vqa_style":0.5354987212276214}},"attention":{"selection":{"questions":6128,"exact_match":0.4652415143603133,"vqa_style":0.5473727154046998},"calibration":{"questions":1955,"exact_match":0.45012787723785164,"vqa_style":0.5412276214833759}},"shuffled":{"selection":{"questions":6128,"exact_match":0.464588772845953,"vqa_style":0.5477154046997389},"calibration":{"questions":1955,"exact_match":0.45524296675191817,"vqa_style":0.5391815856777493}}},"43":{"global":{"selection":{"questions":6128,"exact_match":0.45969321148825065,"vqa_style":0.5440110966057441},"calibration":{"questions":1955,"exact_match":0.4332480818414322,"vqa_style":0.5241943734015345}},"uniform":{"selection":{"questions":6128,"exact_match":0.46426240208877284,"vqa_style":0.5488087467362923},"calibration":{"questions":1955,"exact_match":0.429156010230179,"vqa_style":0.5215856777493606}},"attention":{"selection":{"questions":6128,"exact_match":0.46263054830287204,"vqa_style":0.5456919060052219},"calibration":{"questions":1955,"exact_match":0.44808184143222507,"vqa_style":0.5372890025575447}},"shuffled":{"selection":{"questions":6128,"exact_match":0.4572454308093995,"vqa_style":0.5424934725848564},"calibration":{"questions":1955,"exact_match":0.4368286445012788,"vqa_style":0.5266496163682864}}},"44":{"global":{"selection":{"questions":6128,"exact_match":0.4621409921671018,"vqa_style":0.5464751958224543},"calibration":{"questions":1955,"exact_match":0.44296675191815854,"vqa_style":0.529923273657289}},"uniform":{"selection":{"questions":6128,"exact_match":0.4663838120104439,"vqa_style":0.5496573107049608},"calibration":{"questions":1955,"exact_match":0.43887468030690535,"vqa_style":0.5265473145780052}},"attention":{"selection":{"questions":6128,"exact_match":0.4585509138381201,"vqa_style":0.5403394255874673},"calibration":{"questions":1955,"exact_match":0.45268542199488493,"vqa_style":0.5419437340153452}},"shuffled":{"selection":{"questions":6128,"exact_match":0.4608355091383812,"vqa_style":0.5456755874673629},"calibration":{"questions":1955,"exact_match":0.440920716112532,"vqa_style":0.5290537084398976}}}},"temperatures":{"42":{"global":1.189037561416626,"uniform":1.155433177947998,"attention":1.4843765497207642,"shuffled":1.1686656475067139},"43":{"global":1.1902949810028076,"uniform":1.1638585329055786,"attention":1.512151837348938,"shuffled":1.1666368246078491},"44":{"global":1.302709937095642,"uniform":1.1250851154327393,"attention":1.4073082208633423,"shuffled":1.122210144996643}},"per_seed_fresh_scores":{"42":{"global":{"all_vqa_style":0.4804183085783571,"all_exact_match":0.3899666565625947,"filtered_exact_match":0.4388538290977315,"filtered_vqa_style":0.5330547501279209},"uniform":{"all_vqa_style":0.48146408002424973,"all_exact_match":0.39330100030312215,"filtered_exact_match":0.44260617431349136,"filtered_vqa_style":0.534026948661095},"attention":{"all_vqa_style":0.4861321612609882,"all_exact_match":0.3983025159139133,"filtered_exact_match":0.4482346921371312,"filtered_vqa_style":0.539501961453181},"shuffled":{"all_vqa_style":0.48011518642012735,"all_exact_match":0.38981509548347987,"filtered_exact_match":0.43868326795156065,"filtered_vqa_style":0.5326112911478765}},"43":{"global":{"all_vqa_style":0.47385571385268266,"all_exact_match":0.38693543498029703,"filtered_exact_match":0.4354426061743135,"filtered_vqa_style":0.5260446870202967},"uniform":{"all_vqa_style":0.4771749014852985,"all_exact_match":0.3890572900879054,"filtered_exact_match":0.4378304622207061,"filtered_vqa_style":0.5295753027460344},"attention":{"all_vqa_style":0.48279781752046075,"all_exact_match":0.3954228554107305,"filtered_exact_match":0.444994030359884,"filtered_vqa_style":0.5355790550912501},"shuffled":{"all_vqa_style":0.47916035162170356,"all_exact_match":0.3920885116702031,"filtered_exact_match":0.44124168514412415,"filtered_vqa_style":0.5317073170731708}},"44":{"global":{"all_vqa_style":0.48113064565019703,"all_exact_match":0.3954228554107305,"filtered_exact_match":0.444994030359884,"filtered_vqa_style":0.5341292853487976},"uniform":{"all_vqa_style":0.47685662321915734,"all_exact_match":0.3876932403758715,"filtered_exact_match":0.436295411905168,"filtered_vqa_style":0.5292512365683097},"attention":{"all_vqa_style":0.48202485601697487,"all_exact_match":0.3966353440436496,"filtered_exact_match":0.44635851952925126,"filtered_vqa_style":0.5347774177042469},"shuffled":{"all_vqa_style":0.47687177932706876,"all_exact_match":0.38723855713852684,"filtered_exact_match":0.4357837284666553,"filtered_vqa_style":0.5290465631929047}}},"mean_fresh_scores":{"global":{"all_vqa_style":0.4784682226937456,"all_exact_match":0.3907749823178741,"filtered_exact_match":0.4397634885439764,"filtered_vqa_style":0.5310762408323384},"uniform":{"all_vqa_style":0.47849853490956856,"all_exact_match":0.39001717692229965,"filtered_exact_match":0.4389106828131218,"filtered_vqa_style":0.5309511626584797},"attention":{"all_vqa_style":0.48365161159947456,"all_exact_match":0.3967869051227645,"filtered_exact_match":0.44652908067542213,"filtered_vqa_style":0.5366194780828928},"shuffled":{"all_vqa_style":0.47871577245629987,"all_exact_match":0.3897140547640699,"filtered_exact_match":0.43856956052078,"filtered_vqa_style":0.5311217238046506}},"paired_comparisons":{"uniform_minus_global":{"all_vqa_style":{"difference":3.0312215822976553e-05,"ci95":[-0.0035325239017180957,0.0036821038641137323],"images":700,"questions":6598,"bootstrap_repeats":10000,"resampling_unit":"image"},"filtered_exact_match":{"difference":-0.000852805730854511,"ci95":[-0.0051138990846364245,0.0035874200158308375],"images":700,"questions":5863,"bootstrap_repeats":10000,"resampling_unit":"image"},"per_seed_all_vqa_style_differences":{"42":0.0010457714458926293,"43":0.00331918763261585,"44":-0.004274022431039692}},"attention_minus_uniform":{"all_vqa_style":{"difference":0.005153076689906032,"ci95":[0.00010139077805138159,0.010386547954679677],"images":700,"questions":6598,"bootstrap_repeats":10000,"resampling_unit":"image"},"filtered_exact_match":{"difference":0.0076183978623003,"ci95":[0.001406217306628335,0.013860395023075199],"images":700,"questions":5863,"bootstrap_repeats":10000,"resampling_unit":"image"},"per_seed_all_vqa_style_differences":{"42":0.004668081236738453,"43":0.00562291603516224,"44":0.005168232797817529}},"attention_minus_shuffled":{"all_vqa_style":{"difference":0.0049358391431746996,"ci95":[-0.0001990916365139272,0.010106735553909424],"images":700,"questions":6598,"bootstrap_repeats":10000,"resampling_unit":"image"},"filtered_exact_match":{"difference":0.007959520154642106,"ci95":[0.0018451961917116267,0.014181985691937647],"images":700,"questions":5863,"bootstrap_repeats":10000,"resampling_unit":"image"},"per_seed_all_vqa_style_differences":{"42":0.006016974840860834,"43":0.003637465898757186,"44":0.005153076689906111}},"attention_minus_global":{"all_vqa_style":{"difference":0.005183388905729008,"ci95":[0.00014681897203612857,0.010377708088734262],"images":700,"questions":6598,"bootstrap_repeats":10000,"resampling_unit":"image"},"filtered_exact_match":{"difference":0.00676559213144579,"ci95":[0.0008353845657746936,0.012861041163224585],"images":700,"questions":5863,"bootstrap_repeats":10000,"resampling_unit":"image"},"per_seed_all_vqa_style_differences":{"42":0.005713852682631082,"43":0.00894210366777809,"44":0.0008942103667778367}}},"fresh_by_answer_type":{"yes/no":{"global":{"questions":2506,"all_vqa_style":0.7286246342112264,"all_exact_match":0.6006916733173717},"uniform":{"questions":2506,"all_vqa_style":0.7303538175046554,"all_exact_match":0.601755786113328},"attention":{"questions":2506,"all_vqa_style":0.7251662676243682,"all_exact_match":0.6001596169193935},"shuffled":{"questions":2506,"all_vqa_style":0.729635541367385,"all_exact_match":0.6005586592178771}},"number":{"global":{"questions":940,"all_vqa_style":0.3517021276595745,"all_exact_match":0.2872340425531915},"uniform":{"questions":940,"all_vqa_style":0.35099290780141845,"all_exact_match":0.2854609929078014},"attention":{"questions":940,"all_vqa_style":0.3463475177304964,"all_exact_match":0.28085106382978725},"shuffled":{"questions":940,"all_vqa_style":0.35060283687943256,"all_exact_match":0.28297872340425534}},"other":{"global":{"questions":3152,"all_vqa_style":0.31738578680203045,"all_exact_match":0.25475888324873097},"uniform":{"questions":3152,"all_vqa_style":0.3162859560067682,"all_exact_match":0.2528553299492386},"attention":{"questions":3152,"all_vqa_style":0.3325824873096447,"all_exact_match":0.2696700507614213},"shuffled":{"questions":3152,"all_vqa_style":0.3174280879864636,"all_exact_match":0.25391285956006765}}},"evaluation_protocol":"Freeze 700 new image IDs before training; train four arms from identical per-seed head initializations and budgets; choose epochs on 600 old development images; fit temperature on another 200 development images; report all three seeds on fresh cohort without selecting a winner; paired bootstrap resamples images on seed-averaged question scores","primary_metric":"VQA-style ten-annotator agreement on all fresh-cohort questions","secondary_metric":"Exact Match on in-vocabulary fresh-cohort questions","oov_policy":"Training drops OOV majority answers; full-cohort Exact Match counts OOV as wrong; VQA-style permits partial credit if an in-vocabulary predicted answer agrees with some annotators","shuffled_attention_control":"Attention receives a fixed unrelated training question; classifier receives the true question; same parameter count as question-conditioned attention","statistical_limit":"Paired image-bootstrap intervals condition on the three fixed training seeds and sampled local-image cohort; they do not measure population or training-seed uncertainty","benchmark_limit":"Internal labeled COCO val2014 subset, not official EvalAI test-dev","device":"NVIDIA GeForce RTX 4060 Laptop GPU","python":"3.11.0rc2","torch":"2.9.0+cu128"},"examples":[{"question_id":284749000,"image_id":284749,"image_url":"https://images.cocodataset.org/val2014/COCO_val2014_000000284749.jpg","question":"Are they on a beach?","answer":"no","answer_type":"yes/no","attention_weights":[0.6190680265426636,0.0036359999794512987,0.0003819999983534217,0.00014600000577047467,0.003794000018388033,9.999999747378752e-06,0.3721190094947815,0.0,0.0,0.0,0.0,0.0,0.0,0.000707999977748841,4.999999873689376e-06,0.0,0.0,0.0,0.0,0.0,0.0,2.5999999706982635e-05,0.0,3.400000059627928e-05,0.0,0.0,0.0,2.700000004551839e-05,0.0,0.0,0.0,0.0,3.7000001611886546e-05,4.999999873689376e-06,9.999999974752427e-07,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"models":{"global":{"answer":"no","confidence":0.8756,"exact_match":true},"uniform":{"answer":"no","confidence":0.8482,"exact_match":true},"attention":{"answer":"no","confidence":0.8097,"exact_match":true},"shuffled":{"answer":"no","confidence":0.8943,"exact_match":true}}},{"question_id":284749023,"image_id":284749,"image_url":"https://images.cocodataset.org/val2014/COCO_val2014_000000284749.jpg","question":"What is the person on the left holding?","answer":"kite","answer_type":"other","attention_weights":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0013599999947473407,0.052404001355171204,0.946075975894928,9.999999974752427e-07,0.0,0.0,0.0,0.0,0.0,0.0,9.500000305706635e-05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2.700000004551839e-05,0.0,0.0,0.0,3.000000106112566e-06,0.0,0.0,3.000000106112566e-06,2.9000000722589903e-05,0.0],"models":{"global":{"answer":"kite","confidence":0.4093,"exact_match":true},"uniform":{"answer":"kite","confidence":0.3885,"exact_match":true},"attention":{"answer":"kite","confidence":0.2267,"exact_match":true},"shuffled":{"answer":"kite","confidence":0.3359,"exact_match":true}}},{"question_id":198635008,"image_id":198635,"image_url":"https://images.cocodataset.org/val2014/COCO_val2014_000000198635.jpg","question":"Is there an empty bowl on the table?","answer":"no","answer_type":"yes/no","attention_weights":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.058472998440265656,0.0062489998526871204,0.538021981716156,0.0,6.000000212225132e-06,0.0,1.8999999156221747e-05,0.0005569999921135604,0.3569070100784302,0.0,0.0,0.0,0.0,0.0,3.999999989900971e-06,0.0,0.0,0.0,0.0,0.0,0.0,3.000000106112566e-06,0.03976000100374222,0.0,0.0,0.0,0.0,0.0,0.0],"models":{"global":{"answer":"no","confidence":0.6513,"exact_match":true},"uniform":{"answer":"no","confidence":0.6666,"exact_match":true},"attention":{"answer":"no","confidence":0.6991,"exact_match":true},"shuffled":{"answer":"no","confidence":0.697,"exact_match":true}}},{"question_id":198635010,"image_id":198635,"image_url":"https://images.cocodataset.org/val2014/COCO_val2014_000000198635.jpg","question":"What shape is the large white plate?","answer":"oval","answer_type":"other","attention_weights":[0.0002519999979995191,0.0,4.999999873689376e-06,0.0001500000071246177,0.004050999879837036,0.0,0.0,0.0,0.0,0.0,0.717195987701416,0.0,2.8000000384054147e-05,0.0,0.0,9.999999974752427e-07,0.0,0.0,1.9999999949504854e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.4000000192027073e-05,0.0,9.000000318337698e-06,0.0,0.0012420000275596976,0.0,0.0,0.0,3.000000106112566e-06,0.0,0.0,0.00021300000662449747,0.0,0.0,0.0,0.0,0.07571099698543549,6.000000212225132e-06,0.20111699402332306,0.0],"models":{"global":{"answer":"round","confidence":0.4869,"exact_match":false},"uniform":{"answer":"round","confidence":0.5035,"exact_match":false},"attention":{"answer":"round","confidence":0.4994,"exact_match":false},"shuffled":{"answer":"round","confidence":0.5226,"exact_match":false}}},{"question_id":178370000,"image_id":178370,"image_url":"https://images.cocodataset.org/val2014/COCO_val2014_000000178370.jpg","question":"What brand name is in the picture to the left?","answer":"dunkin donuts","answer_type":"other","attention_weights":[3.7000001611886546e-05,0.0,0.004097000230103731,0.0,0.0,0.9958239793777466,3.899999865097925e-05,3.000000106112566e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"models":{"global":{"answer":"dunkin donuts","confidence":0.2131,"exact_match":true},"uniform":{"answer":"dunkin donuts","confidence":0.438,"exact_match":true},"attention":{"answer":"dunkin donuts","confidence":0.5396,"exact_match":true},"shuffled":{"answer":"dunkin donuts","confidence":0.4869,"exact_match":true}}},{"question_id":178370009,"image_id":178370,"image_url":"https://images.cocodataset.org/val2014/COCO_val2014_000000178370.jpg","question":"Is the person married?","answer":"no","answer_type":"yes/no","attention_weights":[0.0,0.0,0.0,0.0,0.010181999765336514,0.0,0.0,0.0,0.0,0.0,0.0,9.999999974752427e-07,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,6.000000212225132e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,9.999999974752427e-07,9.999999974752427e-07,0.9838879704475403,0.0,0.0,0.0,0.0,3.000000106112566e-06,0.005917000118643045],"models":{"global":{"answer":"no","confidence":0.4587,"exact_match":true},"uniform":{"answer":"no","confidence":0.4927,"exact_match":true},"attention":{"answer":"no","confidence":0.552,"exact_match":true},"shuffled":{"answer":"no","confidence":0.5177,"exact_match":true}}}]};
+  const names={global:'整图全局',uniform:'均匀图像块',attention:'真实问题注意力',shuffled:'无关问题注意力'};
+  const pct=value=>(value*100).toFixed(2)+'%';
+  const points=value=>(value*100>=0?'+':'')+(value*100).toFixed(2)+' 点';
+  const el=(tag,text,cls)=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node};
+  const s=DATA.summary;
+  document.getElementById('cohort').textContent=`训练 ${s.train_images.toLocaleString()} 图 / ${s.train_questions.toLocaleString()} 题；开发集 600 图选轮次、200 图校准置信度；全新固定评价集 ${s.fresh_evaluation_images} 图 / ${s.fresh_evaluation_all_questions.toLocaleString()} 题（其中 ${s.fresh_evaluation_in_vocabulary_questions.toLocaleString()} 题的多数答案在词表内）。训练种子：${s.training_seeds.join('、')}。`;
+  for(const mode of s.modes){
+    const card=el('article','',mode==='attention'?'panel attention':'panel');
+    card.append(el('h3',names[mode]),el('span',`${s.trainable_parameters[mode].toLocaleString()} 个可训练参数`,'tag'));
+    card.append(el('div',pct(s.mean_fresh_scores[mode].all_vqa_style),'primary'));
+    card.append(el('div',`词表内 Exact Match ${pct(s.mean_fresh_scores[mode].filtered_exact_match)}`,'secondary'));
+    const values=s.training_seeds.map(seed=>s.per_seed_fresh_scores[seed][mode].all_vqa_style);
+    card.append(el('div',`单种子范围 ${pct(Math.min(...values))}–${pct(Math.max(...values))}`,'range'));
+    document.getElementById('scores').append(card);
+  }
+  for(const [key,title] of [['attention_minus_uniform','真实问题 vs 均匀图像块'],['attention_minus_shuffled','真实问题 vs 无关问题']]){
+    const stat=s.paired_comparisons[key].all_vqa_style;
+    const panel=el('article','','box comparison');
+    panel.append(el('div',title,'small muted'),el('strong',points(stat.difference)));
+    panel.append(el('p',`按图片配对的 95% 区间 [${points(stat.ci95[0])}, ${points(stat.ci95[1])}]。${stat.images} 张图片、${stat.questions.toLocaleString()} 道题。`));
+    document.getElementById('differences').append(panel);
+  }
+  const typeNames={'yes/no':'是 / 否','number':'数量','other':'其他'};
+  for(const [kind,values] of Object.entries(s.fresh_by_answer_type)){
+    const tr=document.createElement('tr');
+    tr.append(el('td',typeNames[kind]||kind),el('td',values.global.questions.toLocaleString()));
+    const best=Math.max(...s.modes.map(mode=>values[mode].all_vqa_style));
+    for(const mode of s.modes){
+      const cell=el('td',pct(values[mode].all_vqa_style));
+      if(values[mode].all_vqa_style===best)cell.classList.add('best');
+      tr.append(cell);
+    }
+    document.querySelector('#types tbody').append(tr);
+  }
+  const grouped=new Map();
+  for(const sample of DATA.examples){
+    if(!grouped.has(sample.image_id))grouped.set(sample.image_id,[]);
+    grouped.get(sample.image_id).push(sample);
+  }
+  const select=document.getElementById('image-choice');
+  for(const imageId of grouped.keys()){
+    const option=document.createElement('option');option.value=String(imageId);option.textContent=`COCO 图像 ${imageId}`;select.append(option);
+  }
+  function render(){
+    const examples=grouped.get(Number(select.value))||[];
+    const gallery=document.getElementById('gallery');gallery.replaceChildren();
+    if(examples.length>=2){const a=examples[0].attention_weights,b=examples[1].attention_weights;
+      const l1=a.reduce((total,x,i)=>total+Math.abs(x-b[i]),0);
+      document.getElementById('pair-distance').textContent=`两题权重 L1 距离 ${l1.toFixed(2)}`;
+    }
+    for(const sample of examples){
+      const card=el('article','','qa');
+      const picture=el('div','','picture');
+      const img=document.createElement('img');img.src=sample.image_url;img.alt=`COCO 图像 ${sample.image_id}`;
+      picture.append(img);
+      const heat=el('div','','heat');
+      const peak=Math.max(...sample.attention_weights);
+      for(const weight of sample.attention_weights){const square=el('div','');square.style.backgroundColor=`rgba(255,75,45,${(0.07+0.75*weight/peak).toFixed(3)})`;heat.append(square)}
+      picture.append(heat);
+      const info=document.createElement('div');
+      info.append(el('span',`问题 ${sample.question_id} · ${sample.answer_type}`,'qid'));
+      info.append(el('p',sample.question,'question'));
+      info.append(el('p',`多数短答案：${sample.answer}`,'truth'));
+      for(const mode of s.modes){
+        const prediction=sample.models[mode],line=el('div','','prediction');
+        line.append(el('span',names[mode]),el('b',`${prediction.answer} · ${pct(prediction.confidence)}`),
+                    el('em',prediction.exact_match?'正确':'错误',prediction.exact_match?'right':'wrong'));
+        info.append(line);
+      }
+      card.append(picture,info);gallery.append(card);
+    }
+  }
+  select.addEventListener('change',render);render();
+</script>
+</body>
+</html>
